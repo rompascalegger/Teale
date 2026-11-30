@@ -1,0 +1,277 @@
+/* ==========================================================================
+   Teale – Zweisprachigkeit / Bilingual (DE · EN)
+   T('key', a0, a1 …) → Text in der aktiven Sprache; {0}, {1} werden ersetzt.
+   ========================================================================== */
+'use strict';
+
+const I18N = (() => {
+  const KEY = 'teale_lang';
+  let lang = (() => {
+    try { const s = localStorage.getItem(KEY); if (s === 'de' || s === 'en') return s; } catch (e) { }
+    return (navigator.language || 'de').toLowerCase().startsWith('de') ? 'de' : 'en';
+  })();
+  const subs = [];
+
+  const STR = {
+    de: {
+      coins: 'Taler', reputation: 'Ruf & Erfahrung', lvl: 'Stufe', logs: 'Brennholz',
+      music: 'Lofi-Musik', ambience: 'Regen & Kaminfeuer', sounds: 'Geräusche', help: 'Anleitung',
+      stove: 'Zum Kachelofen', quietShop: 'Der Regen trommelt leise ans Fenster…',
+      goal: 'Ziel', goTo: 'Hin', goalDone: 'Ziel erreicht! Nächster Schritt auf dem Notizzettel.',
+      'goal.harvest': 'Ernte ein reifes Beet im Garten.',
+      'goal.rack': 'Trockne frische Kräuter auf dem Trockengestell (Werkstatt → Vorrat anklicken).',
+      'goal.blend': 'Mische am Mischtisch eine Teedose.',
+      'goal.serve': 'Bediene einen Gast mit passendem Tee.',
+      'goal.oven': 'Heize den Kachelofen an und darre oder röste etwas.',
+      'goal.mortar': 'Zerstoße getrocknete Samen oder Wurzeln im Mörser.',
+      'goal.seed': 'Kaufe in der Schublade ein neues Saatgut.',
+      'goal.recipe': 'Entdecke ein klassisches Rezept (z. B. Fenchel + Anis + Kümmel).',
+      'tab.shop': 'Laden', 'tab.garden': 'Garten', 'tab.workshop': 'Werkstatt', 'tab.blend': 'Mischtisch',
+      'tab.board': 'Brett & Schublade', 'tab.book': 'Rezeptbuch', 'tab.upgrades': 'Ausbau',
+      'ail.treat': 'Lust auf Tee', 'ail.tummy': 'Bauchgrummeln', 'ail.throat': 'Halskratzen', 'ail.nerves': 'Nervös',
+      'ail.fever': 'Fieber', 'ail.nose': 'Laufende Nase', 'ail.cough': 'Husten', 'ail.insomnia': 'Schlaflos',
+      'ail.headache': 'Kopfschmerzen', 'ail.bladder': 'Blasenweh', 'ail.period': 'Regelschmerzen', 'ail.nausea': 'Übelkeit',
+      'ail.tired': 'Hundemüde', 'ail.exam': 'Prüfungsstress', 'ail.cold': 'Durchgefroren', 'ail.heavy': 'Völlegefühl',
+      'ail.heartbreak': 'Liebeskummer', 'ail.winterblues': 'Winterblues', 'ail.immune': 'Abwehr stärken',
+      'ail.joints': 'Gelenkschmerzen', 'ail.circulation': 'Schwacher Kreislauf', 'ail.stressbelly': 'Stressmagen',
+      'ail.flu': 'Grippe', 'ail.allnighter': 'Nachtschicht',
+      anyTasty: 'Hauptsache lecker', noCaffeine: 'kein Koffein', wishOk: 'Wunsch erfüllt', caffClash: 'Koffein stört hier',
+      discard: 'Dose wegwerfen', tip: 'Trinkgeld',
+      guests: 'Gäste', noGuests: 'Gerade ist niemand da. Zeit, Kräuter zu trocknen und neue Dosen zu mischen.',
+      apprenticeWorks: 'Dein Lehrling bedient Gäste, wenn eine Dose gut passt.',
+      tins: 'Teedosen', noTins: 'Noch keine Teedosen.', honey: 'Honig', lemon: 'Zitrone',
+      brewing: 'Zieht…', serve: 'Aufgießen & servieren', brewInfo: 'Wasser {0} °C · der Tee zieht, bis die Kanne leer ist.',
+      'react.0': 'Das… hat leider gar nicht geholfen.', 'react.1': 'Hm, ein kleines bisschen hilft es vielleicht.',
+      'react.2': 'Das tut richtig gut, danke!', 'react.3': 'Wunderbar! Ich fühle mich schon viel besser!',
+      'react.caff': 'Jetzt bin ich hellwach – genau das wollte ich nicht!', 'react.wish': 'Und genau wie ich ihn mag!',
+      plantSomething: 'Beet bepflanzen', harvest: 'Ernten', import: 'Import', have: 'Vorrat',
+      garden: 'Kräutergarten', beds: 'Beete', greenhouse: 'Gewächshaus',
+      gardenHint: 'Pflanzen vom aktiven Brett wachsen hier von selbst nach. Reife Beete antippen zum Ernten – danach wächst dieselbe Pflanze wieder.',
+      market: 'Kräuterhändler', marketHint: 'Frische Bündel für alle Pflanzen auf deinem Brett. Exotisches wird importiert und kostet mehr.',
+      needsGreenhouse: 'braucht Gewächshaus', choosePlant: 'Was soll hier wachsen?', pickHint: 'Nur Pflanzen vom aktiven Brett. Exoten brauchen das Gewächshaus.',
+      'st.rack': 'Trockengestell', 'st.oven': 'Kachelofen', 'st.mortar': 'Mörser', 'st.jars': 'Ansatzgläser', 'st.workshop': 'Teewerkstatt',
+      'stHint.rack': 'Langsam, schonend, beste Qualität für Blätter und Blüten.',
+      'stHint.oven': 'Braucht Feuer. Dörren und Darren gehen schnell – zarte Blätter verlieren aber Aroma. Rösten verwandelt Wurzeln und Körner.',
+      'stHint.mortar': 'Zerstoßen setzt mehr Wirkstoffe frei: Samen +50 %, Wurzeln & Rinden +40 %. Antippen = schneller mahlen.',
+      'stHint.jars': 'Kräuter in Weingeist ansetzen: Tinkturen wirken doppelt so stark, brauchen aber Zeit.',
+      'stHint.workshop': 'Teeblätter welken, rollen, oxidieren: weißer, grüner, Oolong-, Schwarz- und Pu-Erh-Tee. Auch Rooibos & Honigbusch fermentieren.',
+      'inv.all': 'Alles', 'inv.fresh': 'Frisch', 'inv.dried': 'Getrocknet', 'inv.done': 'Veredelt',
+      pickInv: 'Wähle links etwas aus deinem Vorrat.', locked: 'gesperrt', busy: 'belegt', needAlcohol: 'Weingeist fehlt',
+      needFire: 'Feuer aus', start: 'Los', wilts: 'welkt langsam', readyToBlend: 'Fertig verarbeitet – ab an den Mischtisch!',
+      'tip.camellia': 'Teeblätter: Auf dem Gestell getrocknet werden sie zu weißem Tee. In der Teewerkstatt entstehen grüner, Oolong-, Schwarz- und Pu-Erh-Tee.',
+      'tip.ferm': 'Auf dem Gestell getrocknet bleibt er grün und frisch. In der Teewerkstatt fermentiert wird er rot und honigsüß.',
+      'tip.fresh.soft': 'Zarte Blätter und Blüten am besten an der Luft trocknen – der Ofen kostet Aroma.',
+      'tip.fresh.hard': 'Wurzeln, Rinden und Samen vertragen den Ofen: Darren bei 75 °C ist schnell und verlustfrei.',
+      'tip.fresh.fruity': 'Früchte und Schalen bei 40 °C dörren – das geht schneller als an der Luft.',
+      'tip.roast': 'Diese Pflanze kann im Ofen geröstet werden – das ändert Geschmack und Wirkung!',
+      'tip.dried.soft': 'Bereit zum Mischen. Ein Gang durch den Mörser bringt +10 %.',
+      'tip.dried.hard': 'Unbedingt in den Mörser: Erst zerkleinert geben Samen und Wurzeln alles ab.',
+      'tip.dried.fruity': 'Im Mörser zerkleinert geben Früchte +25 % mehr ab.',
+      'tip.cut': 'Fein zerkleinert. Als Tinktur angesetzt wird es noch viel stärker.',
+      'tip.matcha': 'Grüner Tee im Mörser fein gemahlen ergibt Matcha!',
+      'tip.smoke': 'Schwarztee über dem Feuer geröstet wird zu rauchigem Lapsang Souchong.',
+      'tip.done': 'Fertig veredelt – ab an den Mischtisch!',
+      free: 'frei', nudge: 'Antippen zum Wenden / Mahlen – geht schneller', unlockAt: 'ab Stufe {0}', slots: 'Plätze',
+      fireOut: 'Feuer aus – Holz nachlegen!', addLog: 'Holz nachlegen', chop: 'Holz hacken', alcohol: 'Weingeist',
+      stock: 'Vorrat', emptyStock: 'Leer. Ernte im Garten oder kaufe beim Kräuterhändler.', process: 'Verarbeiten',
+      allEffects: 'Alle Wirkungen', ingredient: 'Zutat', unknownBlend: 'Diese Mischung kennst du noch nicht … abfüllen und entdecken!',
+      caffeine: 'Koffein', caffeineFree: 'koffeinfrei', portions: '{0} Tassen', ingredients: 'Zutaten',
+      blendHint: 'Antippen zum Hinzufügen. Mehrere Zutaten verstärken sich gegenseitig (+22 % je weitere). Nur Pflanzen vom aktiven Brett.',
+      noIngredients: 'Nichts Passendes im Vorrat. Ernte, trockne und verarbeite zuerst etwas.',
+      blendEmpty: 'Wähle Zutaten – hier siehst du Wirkung, Geschmack und Brühtemperatur.',
+      mixTable: 'Mischtisch', fillTin: 'In Dose abfüllen', clear: 'Leeren', shelfFull: 'Das Dosenregal ist voll. Leere oder wirf eine Dose weg oder baue das Regal aus.',
+      recipesFound: '{0} von {1} Rezepten entdeckt', freeSlot: 'frei', toDrawer: 'In die Schublade', board: 'Aktives Brett',
+      boardHint: 'Bis zu 25 Pflanzen stehen griffbereit: Nur sie wachsen im Garten, gibt es beim Händler und kommen an den Mischtisch. Alles andere ruht in der Schublade.',
+      drawer: 'Apothekerschublade', discovered: 'entdeckt', searchPh: 'Name, Latein, Familie …',
+      'df.all': 'Alle', 'df.owned': 'Entdeckt', 'df.new': 'Unentdeckt', 'df.board': 'Auf dem Brett',
+      nothingFound: 'Nichts gefunden.', onBoard: 'auf dem Brett', toBoard: 'Aufs Brett', buySeed: 'Saatgut kaufen',
+      family: 'Familie', part: 'Droge', exotic: 'exotisch', effects: 'Wirkungen', taste: 'Geschmack', processing: 'Verarbeitung',
+      'pi.soft': 'Zart: an der Luft auf dem Trockengestell trocknen (100 %). Im Ofen höchstens dörren (90 %), beim Darren gehen 45 % verloren.',
+      'pi.hard': 'Robust: im Ofen bei 75 °C darren – schnell und ohne Verlust. Danach im Mörser zerkleinern für mehr Wirkung.',
+      'pi.fruity': 'Fruchtig: bei 40 °C im Ofen dörren. Zerkleinert geben Früchte und Schalen mehr ab.',
+      'pi.camellia': 'Teestrauch: Gestell → weißer Tee. Teewerkstatt → grün, Oolong, schwarz, Pu-Erh. Grüner Tee im Mörser → Matcha. Schwarztee im Ofen geröstet → Rauchtee.',
+      'pi.roast': 'Röstbar: getrocknet bei 180 °C im Ofen rösten – nussig und malzig.',
+      'pi.ferm': 'Fermentierbar: in der Teewerkstatt wird er rot und honigsüß; getrocknet bleibt er grün.',
+      'pi.cold': 'Brühen: als Kaltauszug – heißes Wasser löst Stärke mit.',
+      'pi.temp': 'Brühen: {0} °C',
+      'pi.styles': 'Die Wirkung hängt stark vom Teestil ab (weiß, grün, Oolong, schwarz, Pu-Erh, Matcha).',
+      inRecipes: 'Kommt vor in', disclaimer: 'Die Wirkungen beschreiben traditionelle Anwendungen der Volks- und Pflanzenheilkunde. Teale ist ein Spiel und ersetzt keinen ärztlichen Rat.',
+      'book.recipes': 'Mischungen', 'book.ailments': 'Beschwerden', 'book.stats': 'Statistik',
+      unknownRecipe: 'Unbekannte Mischung', recipeHint: '{0} Zutaten. Eine davon verrät dir Großtantes Notiz.',
+      servedN: '{0}× bedient', 's.served': 'Gäste bedient', 's.earned': 'Taler verdient', 's.hearts': 'Herzen im Schnitt',
+      's.harvested': 'Bündel geerntet', 's.processed': 'Bündel verarbeitet', 's.plants': 'Pflanzen entdeckt',
+      's.products': 'Verschiedene Erzeugnisse', 's.recipes': 'Rezepte', 's.left': 'Gäste ungeduldig gegangen',
+      book: 'Rezeptbuch', expand: 'Ausbau', helpers: 'Helfer', decor: 'Gemütlichkeit', supplies: 'Vorräte', settings: 'Einstellungen',
+      volume: 'Lautstärke', rereadLetter: 'Brief der Großtante', resetGame: 'Spielstand löschen',
+      'sup.log': 'Brennholz', 'sup.alcohol': 'Weingeist', 'sup.honey': 'Honig', 'sup.lemon': 'Zitronen',
+      'supd.log': 'Für den Kachelofen. Ein Scheit = 30 % Feuer.', 'supd.alcohol': 'Für Tinkturen in den Ansatzgläsern.',
+      'supd.honey': 'Süßt den Tee und beruhigt den Hals.', 'supd.lemon': 'Frische Zitrone für etwas Vitamin C – und manch blauen Zauber.',
+      guestLeft: '{0} ist ungeduldig gegangen…', jobDone: '{0} ×{1} fertig', levelUp: 'Stufe {0}! Du bist jetzt „{1}“.',
+      seedBought: '{0} ist jetzt in deiner Sammlung!', newTea: 'Neue Teesorte hergestellt: {0}',
+      apprenticeServed: 'hat {0} bedient', colorMagic: 'Der blaue Tee färbt sich mit Zitrone violett – der Gast ist verzaubert!',
+      newRecipe: 'Neues Rezept entdeckt!', wonderful: 'Wunderbar!', confirmDiscard: 'Diese Teedose wirklich wegwerfen?',
+      buyInUpgrades: 'Nachschub gibt es unter Ausbau → Vorräte.',
+      'err.busy': 'Alle Plätze dieser Station sind belegt.', 'err.none': 'Davon ist nichts mehr da.', 'err.alcohol': 'Du brauchst Weingeist.',
+      'err.fire': 'Der Ofen ist kalt – leg erst Holz nach!', 'err.empty': 'Wähle zuerst Zutaten.', 'err.stock': 'Dafür reicht der Vorrat nicht.',
+      'err.shelf': 'Das Dosenregal ist voll.',
+      blendFull: 'Der Mischtisch ist voll.', tinFilled: 'Teedose abgefüllt!', boardFull: 'Das Brett ist voll – räume erst etwas in die Schublade.',
+      confirmReset: 'Wirklich den ganzen Spielstand löschen? Das lässt sich nicht rückgängig machen.',
+      howTo: 'So funktioniert Teale',
+      helpText: `<ol>
+        <li><b>🌱 Garten:</b> Pflanzen vom aktiven Brett wachsen in Beeten. Reife Beete antippen zum Ernten.</li>
+        <li><b>🔥 Werkstatt:</b> Frisches welkt langsam – also verarbeiten! Wähle im Vorrat eine Pflanze und starte einen Arbeitsschritt:
+          <br>🧺 <i>Trockengestell</i> (schonend) · 🔥 <i>Kachelofen</i> (schnell, braucht Holz; Rösten!) · 🪨 <i>Mörser</i> (mehr Wirkung) · ⚗️ <i>Ansatzgläser</i> (starke Tinkturen) · 🍃 <i>Teewerkstatt</i> (echter Tee).</li>
+        <li><b>🥣 Mischtisch:</b> Kombiniere bis zu 3–5 Zutaten zu einer Teedose. Achte auf Wirkungen, Geschmack und Koffein. Klassische Rezepte schalten sich beim Abfüllen frei.</li>
+        <li><b>🫖 Laden:</b> Gäste kommen mit Beschwerden („Meine Nase läuft!“). Wähle einen Gast, dann eine Dose – der Balken zeigt, wie gut sie passt. Honig und Zitrone runden ab. Erfüllte Geschmackswünsche bringen Trinkgeld.</li>
+        <li><b>🗄️ Brett & Schublade:</b> In der Schublade liegen <i>alle</i> Pflanzen mit lateinischem Namen und genauer Beschreibung. Kaufe Saatgut und stelle bis zu 25 auf dein aktives Brett.</li>
+        <li><b>🛠️ Ausbau:</b> Mehr Beete, Gestelle, Ofenbleche, Helfer und gemütliche Einrichtung. Mit dem Lehrling läuft der Laden sogar, während du weg bist.</li>
+      </ol>`,
+      letter: `<p class="date">Am Kachelofen, an einem Regentag</p>
+        <p>Mein liebes Patenkind,</p>
+        <p>wenn du diesen Brief liest, gehört mein kleiner Teeladen am Ende der Gasse dir. Der Kachelofen knistert noch, die Katze wird sich finden, und im Garten stehen <b>Pfefferminze</b> und <b>Kamille</b> kurz vor der Ernte.</p>
+        <p>In der großen <b>Apothekerschublade</b> liegt alles, was ich in sechzig Jahren über Pflanzen gelernt habe – vom <i>Matricaria chamomilla</i> bis zum kostbaren <i>Crocus sativus</i>. Stell dir die liebsten aufs <b>Brett</b>, trockne sie mit Geduld, zerstoße, röste, setze an – und misch daraus Tees für alle, die mit laufender Nase oder schwerem Herzen hereinkommen.</p>
+        <p>Hör auf den Regen, leg Holz nach und nimm dir Zeit. Guter Tee lässt sich nicht hetzen.</p>
+        <p class="sign">Deine Großtante Erika 🌿</p>`,
+      openShop: 'Laden öffnen', welcomeBack: 'Willkommen zurück!', awayFor: 'Du warst {0} h {1} min weg. Währenddessen:',
+      awayHarvest: '{0} Bündel geerntet', awayProcessed: '{0} Bündel verarbeitet', awayServed: '{0} Gäste vom Lehrling bedient',
+      awayNote: 'Gäste kommen nur, wenn ein Lehrling im Laden ist (Ausbau → Helfer).',
+    },
+    en: {
+      coins: 'Coins', reputation: 'Reputation & experience', lvl: 'Level', logs: 'Firewood',
+      music: 'Lofi music', ambience: 'Rain & fireplace', sounds: 'Sounds', help: 'How to play',
+      stove: 'To the tiled stove', quietShop: 'The rain drums softly on the window…',
+      goal: 'Goal', goTo: 'Go', goalDone: 'Goal reached! Next step is on the sticky note.',
+      'goal.harvest': 'Harvest a ripe bed in the garden.',
+      'goal.rack': 'Dry fresh herbs on the drying rack (Workshop → pick from your stock).',
+      'goal.blend': 'Fill a tea tin at the blending table.',
+      'goal.serve': 'Serve a guest a fitting tea.',
+      'goal.oven': 'Light the tiled stove and kiln-dry or roast something.',
+      'goal.mortar': 'Crush dried seeds or roots in the mortar.',
+      'goal.seed': 'Buy a new seed packet in the drawer.',
+      'goal.recipe': 'Discover a classic recipe (e.g. fennel + anise + caraway).',
+      'tab.shop': 'Shop', 'tab.garden': 'Garden', 'tab.workshop': 'Workshop', 'tab.blend': 'Blending',
+      'tab.board': 'Board & Drawer', 'tab.book': 'Recipe book', 'tab.upgrades': 'Upgrades',
+      'ail.treat': 'Fancies a tea', 'ail.tummy': 'Rumbling tummy', 'ail.throat': 'Scratchy throat', 'ail.nerves': 'Nervous',
+      'ail.fever': 'Fever', 'ail.nose': 'Runny nose', 'ail.cough': 'Cough', 'ail.insomnia': 'Sleepless',
+      'ail.headache': 'Headache', 'ail.bladder': 'Bladder trouble', 'ail.period': 'Period pain', 'ail.nausea': 'Nausea',
+      'ail.tired': 'Dog-tired', 'ail.exam': 'Exam stress', 'ail.cold': 'Frozen stiff', 'ail.heavy': 'Overfull',
+      'ail.heartbreak': 'Heartbreak', 'ail.winterblues': 'Winter blues', 'ail.immune': 'Boost defences',
+      'ail.joints': 'Joint pain', 'ail.circulation': 'Weak circulation', 'ail.stressbelly': 'Stress stomach',
+      'ail.flu': 'Flu', 'ail.allnighter': 'All-nighter',
+      anyTasty: 'just tasty', noCaffeine: 'no caffeine', wishOk: 'Wish fulfilled', caffClash: 'Caffeine is a problem here',
+      discard: 'Throw tin away', tip: 'tip',
+      guests: 'Guests', noGuests: 'Nobody here right now. Time to dry herbs and blend new tins.',
+      apprenticeWorks: 'Your apprentice serves guests whenever a tin fits well.',
+      tins: 'Tea tins', noTins: 'No tea tins yet.', honey: 'Honey', lemon: 'Lemon',
+      brewing: 'Steeping…', serve: 'Brew & serve', brewInfo: 'Water at {0} °C · steeped until the pot is just right.',
+      'react.0': 'That… didn\'t help at all, I\'m afraid.', 'react.1': 'Hm, maybe it helps a tiny bit.',
+      'react.2': 'That feels really good, thank you!', 'react.3': 'Wonderful! I feel so much better already!',
+      'react.caff': 'Now I\'m wide awake – exactly what I didn\'t want!', 'react.wish': 'And just the way I like it!',
+      plantSomething: 'Plant this bed', harvest: 'Harvest', import: 'Import', have: 'Stock',
+      garden: 'Herb garden', beds: 'beds', greenhouse: 'greenhouse',
+      gardenHint: 'Plants on your active board grow here by themselves. Tap ripe beds to harvest – the same plant grows back.',
+      market: 'Herb merchant', marketHint: 'Fresh bundles for every plant on your board. Exotics are imported and cost more.',
+      needsGreenhouse: 'needs greenhouse', choosePlant: 'What should grow here?', pickHint: 'Only plants from the active board. Exotics need the greenhouse.',
+      'st.rack': 'Drying rack', 'st.oven': 'Tiled stove', 'st.mortar': 'Mortar', 'st.jars': 'Tincture jars', 'st.workshop': 'Tea workshop',
+      'stHint.rack': 'Slow and gentle, best quality for leaves and flowers.',
+      'stHint.oven': 'Needs fire. Dehydrating and kiln-drying are fast – but delicate leaves lose aroma. Roasting transforms roots and grains.',
+      'stHint.mortar': 'Crushing releases more actives: seeds +50 %, roots & bark +40 %. Tap to grind faster.',
+      'stHint.jars': 'Steep herbs in spirit: tinctures are twice as strong but take time.',
+      'stHint.workshop': 'Wither, roll and oxidise tea leaves: white, green, oolong, black and pu-erh. Rooibos & honeybush ferment here too.',
+      'inv.all': 'All', 'inv.fresh': 'Fresh', 'inv.dried': 'Dried', 'inv.done': 'Refined',
+      pickInv: 'Pick something from your stock on the left.', locked: 'locked', busy: 'busy', needAlcohol: 'no spirit',
+      needFire: 'fire out', start: 'Go', wilts: 'slowly wilting', readyToBlend: 'Fully processed – off to the blending table!',
+      'tip.camellia': 'Tea leaves: dried on the rack they become white tea. In the tea workshop you make green, oolong, black and pu-erh.',
+      'tip.ferm': 'Dried on the rack it stays green and fresh. Fermented in the tea workshop it turns red and honey-sweet.',
+      'tip.fresh.soft': 'Air-dry delicate leaves and flowers – the stove costs aroma.',
+      'tip.fresh.hard': 'Roots, bark and seeds can take the stove: kiln-drying at 75 °C is fast and loss-free.',
+      'tip.fresh.fruity': 'Dehydrate fruit and peel at 40 °C – faster than air-drying.',
+      'tip.roast': 'This plant can be roasted in the stove – that changes taste and effect!',
+      'tip.dried.soft': 'Ready to blend. A trip through the mortar adds +10 %.',
+      'tip.dried.hard': 'Into the mortar with it: seeds and roots only give everything once crushed.',
+      'tip.dried.fruity': 'Crushed in the mortar, fruit gives +25 %.',
+      'tip.cut': 'Finely ground. Steeped as a tincture it gets much stronger.',
+      'tip.matcha': 'Green tea ground finely in the mortar becomes matcha!',
+      'tip.smoke': 'Black tea roasted over the fire becomes smoky Lapsang Souchong.',
+      'tip.done': 'Fully refined – off to the blending table!',
+      free: 'free', nudge: 'Tap to turn / grind – speeds it up', unlockAt: 'from level {0}', slots: 'slots',
+      fireOut: 'Fire out – add a log!', addLog: 'Add a log', chop: 'Chop wood', alcohol: 'Spirit',
+      stock: 'Stock', emptyStock: 'Empty. Harvest in the garden or buy from the herb merchant.', process: 'Process',
+      allEffects: 'All effects', ingredient: 'Ingredient', unknownBlend: 'You don\'t know this blend yet … fill it and find out!',
+      caffeine: 'Caffeine', caffeineFree: 'caffeine-free', portions: '{0} cups', ingredients: 'Ingredients',
+      blendHint: 'Tap to add. Several ingredients boost each other (+22 % per extra one). Only plants on the active board.',
+      noIngredients: 'Nothing suitable in stock. Harvest, dry and process something first.',
+      blendEmpty: 'Pick ingredients – you\'ll see effects, taste and brewing temperature here.',
+      mixTable: 'Blending table', fillTin: 'Fill a tin', clear: 'Clear', shelfFull: 'The tin shelf is full. Use up or throw away a tin, or expand the shelf.',
+      recipesFound: '{0} of {1} recipes discovered', freeSlot: 'free', toDrawer: 'Back in the drawer', board: 'Active board',
+      boardHint: 'Up to 25 plants stand within reach: only they grow in the garden, are sold by the merchant and go to the blending table. Everything else rests in the drawer.',
+      drawer: 'Apothecary drawer', discovered: 'discovered', searchPh: 'Name, Latin, family …',
+      'df.all': 'All', 'df.owned': 'Discovered', 'df.new': 'Undiscovered', 'df.board': 'On the board',
+      nothingFound: 'Nothing found.', onBoard: 'on the board', toBoard: 'To the board', buySeed: 'Buy seeds',
+      family: 'Family', part: 'Part used', exotic: 'exotic', effects: 'Effects', taste: 'Taste', processing: 'Processing',
+      'pi.soft': 'Delicate: air-dry on the rack (100 %). In the stove only dehydrate (90 %); kiln-drying loses 45 %.',
+      'pi.hard': 'Robust: kiln-dry at 75 °C – fast and loss-free. Then crush in the mortar for more effect.',
+      'pi.fruity': 'Fruity: dehydrate at 40 °C. Crushed, fruit and peel give more.',
+      'pi.camellia': 'Tea bush: rack → white tea. Tea workshop → green, oolong, black, pu-erh. Green tea in the mortar → matcha. Black tea roasted in the stove → smoked tea.',
+      'pi.roast': 'Roastable: roast dried at 180 °C in the stove – nutty and malty.',
+      'pi.ferm': 'Fermentable: in the tea workshop it turns red and honey-sweet; dried it stays green.',
+      'pi.cold': 'Brewing: as a cold infusion – hot water dissolves the starch too.',
+      'pi.temp': 'Brewing: {0} °C',
+      'pi.styles': 'The effect depends heavily on the tea style (white, green, oolong, black, pu-erh, matcha).',
+      inRecipes: 'Appears in', disclaimer: 'Effects describe traditional uses from folk and herbal medicine. Teale is a game and no substitute for medical advice.',
+      'book.recipes': 'Blends', 'book.ailments': 'Complaints', 'book.stats': 'Statistics',
+      unknownRecipe: 'Unknown blend', recipeHint: '{0} ingredients. Great-aunt\'s note reveals one of them.',
+      servedN: 'served {0}×', 's.served': 'Guests served', 's.earned': 'Coins earned', 's.hearts': 'Average hearts',
+      's.harvested': 'Bundles harvested', 's.processed': 'Bundles processed', 's.plants': 'Plants discovered',
+      's.products': 'Different products', 's.recipes': 'Recipes', 's.left': 'Guests who left impatiently',
+      book: 'Recipe book', expand: 'Expand', helpers: 'Helpers', decor: 'Cosiness', supplies: 'Supplies', settings: 'Settings',
+      volume: 'Volume', rereadLetter: 'Great-aunt\'s letter', resetGame: 'Delete save game',
+      'sup.log': 'Firewood', 'sup.alcohol': 'Spirit', 'sup.honey': 'Honey', 'sup.lemon': 'Lemons',
+      'supd.log': 'For the tiled stove. One log = 30 % fire.', 'supd.alcohol': 'For tinctures in the jars.',
+      'supd.honey': 'Sweetens tea and soothes the throat.', 'supd.lemon': 'Fresh lemon for a little vitamin C – and some blue magic.',
+      guestLeft: '{0} left impatiently…', jobDone: '{0} ×{1} done', levelUp: 'Level {0}! You are now "{1}".',
+      seedBought: '{0} is now in your collection!', newTea: 'New tea made: {0}',
+      apprenticeServed: 'served {0}', colorMagic: 'The blue tea turns violet with lemon – the guest is enchanted!',
+      newRecipe: 'New recipe discovered!', wonderful: 'Wonderful!', confirmDiscard: 'Really throw this tea tin away?',
+      buyInUpgrades: 'Restock under Upgrades → Supplies.',
+      'err.busy': 'All slots at this station are busy.', 'err.none': 'There\'s none left.', 'err.alcohol': 'You need spirit.',
+      'err.fire': 'The stove is cold – add a log first!', 'err.empty': 'Pick ingredients first.', 'err.stock': 'Not enough in stock.',
+      'err.shelf': 'The tin shelf is full.',
+      blendFull: 'The blending table is full.', tinFilled: 'Tea tin filled!', boardFull: 'The board is full – put something back in the drawer first.',
+      confirmReset: 'Really delete your whole save game? This cannot be undone.',
+      howTo: 'How Teale works',
+      helpText: `<ol>
+        <li><b>🌱 Garden:</b> Plants on the active board grow in beds. Tap ripe beds to harvest.</li>
+        <li><b>🔥 Workshop:</b> Fresh herbs slowly wilt – so process them! Pick a plant from your stock and start a step:
+          <br>🧺 <i>Drying rack</i> (gentle) · 🔥 <i>Tiled stove</i> (fast, needs wood; roasting!) · 🪨 <i>Mortar</i> (more effect) · ⚗️ <i>Tincture jars</i> (strong extracts) · 🍃 <i>Tea workshop</i> (real tea).</li>
+        <li><b>🥣 Blending:</b> Combine 3–5 ingredients into a tea tin. Mind effects, taste and caffeine. Classic recipes unlock when you fill them.</li>
+        <li><b>🫖 Shop:</b> Guests come in with complaints ("My nose is running!"). Pick a guest, then a tin – the bar shows how well it fits. Honey and lemon round it off. Matching a taste wish earns tips.</li>
+        <li><b>🗄️ Board & Drawer:</b> The drawer holds <i>every</i> plant with its Latin name and a detailed description. Buy seeds and put up to 25 on your active board.</li>
+        <li><b>🛠️ Upgrades:</b> More beds, racks, stove trays, helpers and cosy furnishings. With an apprentice the shop keeps running while you're away.</li>
+      </ol>`,
+      letter: `<p class="date">By the tiled stove, on a rainy day</p>
+        <p>My dear godchild,</p>
+        <p>if you are reading this letter, my little tea shop at the end of the lane is yours. The tiled stove still crackles, the cat will turn up, and in the garden the <b>peppermint</b> and <b>chamomile</b> are nearly ready to harvest.</p>
+        <p>The big <b>apothecary drawer</b> holds everything I learned about plants in sixty years – from <i>Matricaria chamomilla</i> to precious <i>Crocus sativus</i>. Put your favourites on the <b>board</b>, dry them patiently, crush, roast and steep them – and blend teas for everyone who comes in with a runny nose or a heavy heart.</p>
+        <p>Listen to the rain, add a log and take your time. Good tea cannot be rushed.</p>
+        <p class="sign">Your great-aunt Erika 🌿</p>`,
+      openShop: 'Open the shop', welcomeBack: 'Welcome back!', awayFor: 'You were away for {0} h {1} min. Meanwhile:',
+      awayHarvest: '{0} bundles harvested', awayProcessed: '{0} bundles processed', awayServed: '{0} guests served by the apprentice',
+      awayNote: 'Guests only come while an apprentice minds the shop (Upgrades → Helpers).',
+    },
+  };
+
+  return {
+    get lang() { return lang; },
+    set(l) { lang = l; try { localStorage.setItem(KEY, l); } catch (e) { } subs.forEach(f => f(l)); },
+    onChange(f) { subs.push(f); },
+    t(k, ...a) {
+      let s = (STR[lang] && STR[lang][k]) ?? STR.de[k] ?? k;
+      a.forEach((v, i) => { s = s.split('{' + i + '}').join(v); });
+      return s;
+    },
+    STR,
+  };
+})();
+
+const T = (k, ...a) => I18N.t(k, ...a);
