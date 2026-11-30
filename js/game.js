@@ -351,11 +351,11 @@ const Game = (() => {
 
   /* ---------------- Guests ---------------- */
   function guestInterval() {
-    let b = 34 - Math.min(14, S.level * 1.2);
+    // Pause bis zum nächsten Gast – läuft nur, wenn niemand am Tresen steht
+    let b = 75 - Math.min(25, S.level * 2);
     if (hasDecor('lantern')) b *= 0.85;
-    return b * (0.75 + Math.random() * 0.5);
+    return b * (0.8 + Math.random() * 0.4);
   }
-  function patience() { return (105 + Math.min(40, S.level * 3)) * (hasDecor('cat') ? 1.3 : 1); }
 
   function spawnGuest() {
     const pool = AILMENTS.filter(a => a.lvl <= S.level);
@@ -368,8 +368,7 @@ const Game = (() => {
       wish = rnd(wp).id;
     }
     const qi = Math.floor(Math.random() * ail.de.length);
-    const pat = patience();
-    const g = { id: ++S.guestSeq, name: rnd(GUEST_NAMES), av: rnd(GUEST_AVATARS), ail: ail.id, qi, wish, pat, patMax: pat };
+    const g = { id: ++S.guestSeq, name: rnd(GUEST_NAMES), av: rnd(GUEST_AVATARS), ail: ail.id, qi, wish };
     S.guests.push(g);
     emit('guest', g);
     emit('change');
@@ -408,6 +407,7 @@ const Game = (() => {
     if (wishOk) tip += Math.round(pay * 0.4);
     if (hearts === 3) tip += Math.round(pay * 0.1);
     if (hasDecor('armchair')) tip = Math.round(tip * 1.15);
+    if (hasDecor('cat')) tip += Math.round(pay * 0.1);
     return { score, hearts, pay, tip, wishOk, caffClash, parts, wish };
   }
 
@@ -424,6 +424,7 @@ const Game = (() => {
     tin.portions -= 1;
     if (tin.portions <= 0) S.tins = S.tins.filter(t => t !== tin);
     S.guests.splice(gi, 1);
+    S.nextGuest = guestInterval();
     S.coins += r.pay + r.tip;
     S.stats.served += 1; S.stats.earned += r.pay + r.tip; S.stats.hearts += r.hearts;
     S.served[g.ail] = (S.served[g.ail] || 0) + 1;
@@ -557,23 +558,11 @@ const Game = (() => {
     }
     // Frische Ware welkt langsam
     for (const k in S.inv) if (k.endsWith('|fresh')) S.inv[k].q = Math.max(0.35, S.inv[k].q - 0.0008 * dt);
-    // Gäste
+    // Gäste: immer nur einer am Tresen, niemand geht ungeduldig
     const canGuests = !offline || upg('apprentice') > 0;
-    if (canGuests) {
+    if (canGuests && S.guests.length === 0) {
       S.nextGuest -= dt;
-      if (S.nextGuest <= 0) {
-        if (S.guests.length < upg('queue')) spawnGuest();
-        S.nextGuest = guestInterval();
-      }
-    }
-    for (let i = S.guests.length - 1; i >= 0; i--) {
-      const g = S.guests[i];
-      g.pat -= dt;
-      if (g.pat <= 0) {
-        S.guests.splice(i, 1);
-        if (!offline) { S.stats.left += 1; emit('left', g); }
-        emit('change');
-      }
+      if (S.nextGuest <= 0) { spawnGuest(); S.nextGuest = guestInterval(); }
     }
     // Lehrling
     if (upg('apprentice') > 0) {
@@ -599,7 +588,6 @@ const Game = (() => {
     const before = { coins: S.coins, served: S.stats.served, processed: S.stats.processed, harvested: S.stats.harvested };
     const step = dt > 3600 ? 2 : 1;
     while (dt > 0) { const d = Math.min(step, dt); tick(d, true); dt -= d; }
-    S.guests = S.guests.filter(g => g.pat > 20);
     return {
       secs: (now - S.last) / 1000,
       coins: S.coins - before.coins, served: S.stats.served - before.served,

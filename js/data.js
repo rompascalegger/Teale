@@ -349,8 +349,6 @@ const UPGRADES = [
     dd: 'Eine Zutat mehr pro Mischung.', ed: 'One more ingredient per blend.' },
   { id: 'tins',    i: '🥫', base: 4, step: 2, max: 14, lvl: 1, c0: 40,  f: 1.6,  de: 'Dosenregal', en: 'Tin shelf',
     dd: '+2 Plätze für Teedosen.', ed: '+2 places for tea tins.' },
-  { id: 'queue',   i: '🪑', base: 3, step: 1, max: 6,  lvl: 2, c0: 70,  f: 1.8,  de: 'Wartebank', en: 'Waiting bench',
-    dd: 'Ein Gast mehr kann warten.', ed: 'One more guest can wait.' },
   { id: 'batch',   i: '📦', base: 5, step: 5, max: 30, lvl: 2, c0: 45,  f: 1.7,  de: 'Größere Körbe', en: 'Bigger baskets',
     dd: '+5 Bündel pro Arbeitsgang.', ed: '+5 bundles per batch.' },
   { id: 'compost', i: '🪱', base: 3, step: 1, max: 6,  lvl: 3, c0: 80,  f: 2.0,  de: 'Kompost', en: 'Compost',
@@ -371,7 +369,7 @@ const UPGRADES = [
 /* ---------- Gemütliche Einrichtung / Cosy decor ---------- */
 const DECOR = [
   { id: 'cat',     i: '🐈', lvl: 2, cost: 90,  de: 'Ladenkatze Minze', en: 'Mint the shop cat',
-    dd: 'Gäste warten 30 % geduldiger.', ed: 'Guests wait 30 % longer.' },
+    dd: 'Schnurrt jeden Gast an: +10 % Trinkgeld.', ed: 'Purrs at every guest: +10 % tips.' },
   { id: 'armchair',i: '🛋️', lvl: 3, cost: 160, de: 'Ohrensessel', en: 'Wing chair',
     dd: '+15 % Trinkgeld.', ed: '+15 % tips.' },
   { id: 'plants',  i: '🪴', lvl: 3, cost: 140, de: 'Zimmerpflanzen', en: 'Houseplants',

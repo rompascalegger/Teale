@@ -174,14 +174,6 @@ h2 small, h3 small { font-family: var(--sans); font-size: .75rem; color: var(--i
 }
 .sguest .av { display: block; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .4)); transition: transform .2s; }
 .sguest:hover .av, .sguest.sel .av { transform: translateY(-4px) scale(1.06); }
-.sguest .pat {
-  position: absolute; left: 50%; bottom: -8px; width: 34px; height: 6px; transform: translateX(-50%);
-  border-radius: 5px; background: rgba(0, 0, 0, .35); overflow: hidden;
-}
-.sguest .pat::after {
-  content: ''; position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--p));
-  background: hsl(calc(var(--p) * 110), 60%, 50%);
-}
 @keyframes arrive { from { transform: translateX(-40px); opacity: 0; } }
 .deco { position: absolute; font-size: 1.9rem; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .4)); }
 .deco.cat { right: 210px; bottom: 42px; font-size: 1.7rem; animation: breathe 3s ease-in-out infinite; }
@@ -317,8 +309,6 @@ h2 .selbox { font-size: .78rem; margin-left: auto; }
 .quote { font-family: var(--serif); font-style: italic; margin: .2rem 0 .35rem; font-size: .95rem; line-height: 1.35; }
 .quote em { font-family: var(--sans); font-style: normal; color: #a0603a; font-size: .85rem; }
 .needs { display: flex; flex-wrap: wrap; }
-.patbar { height: 5px; border-radius: 5px; background: #eadcc0; overflow: hidden; margin-top: .4rem; }
-.patbar i { display: block; height: 100%; background: linear-gradient(90deg, #d07050, #e0b050, #7ab060); background-size: 300px 100%; transition: width .25s linear; }
 .tins { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .5rem; }
 .tins .card { margin: 0; }
 .tin { display: flex; gap: .55rem; align-items: flex-start; }

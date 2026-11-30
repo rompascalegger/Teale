@@ -106,7 +106,7 @@ const UI = (() => {
     const guests = S.guests.map(g => {
       const a = AILMENTS.find(x => x.id === g.ail);
       return `<button class="sguest ${st.selGuest === g.id ? 'sel' : ''}" data-act="guest-go" data-a="${g.id}" title="${esc(g.name)}: ${esc(a[L()][g.qi])}">
-        <span class="av">${g.av}</span><span class="pat" data-gpat="${g.id}" style="--p:${g.pat / g.patMax}"></span></button>`;
+        <span class="av">${g.av}</span></button>`;
     }).join('');
     const d = id => G.hasDecor(id);
     $('#scene').innerHTML = `
@@ -170,7 +170,6 @@ const UI = (() => {
         <div class="quote">„${esc(a[L()][g.qi])}“${w ? ` <em>${esc(w[L()])}</em>` : ''}</div>
         <div class="needs">${needs.length ? needs.map(e => `<span class="fx" style="--c:${EFFECTS[e].c}">${EFFECTS[e].i} ${EFFECTS[e][L()]}</span>`).join('') : `<span class="fx free">✨ ${T('anyTasty')}</span>`}
           ${a.noCaff ? `<span class="fx nocaff">🚫☕ ${T('noCaffeine')}</span>` : ''}</div>
-        <div class="patbar"><i data-gbar="${g.id}" style="width:${g.pat / g.patMax * 100}%"></i></div>
       </div></div>`;
   }
   function tinCard(t, g) {
@@ -209,7 +208,7 @@ const UI = (() => {
     const canServe = g && tin && !st.serving;
     return `<div class="cols shop">
       <section class="panel">
-        <h2>🛎️ ${T('guests')} <small>${S.guests.length}/${G.upg('queue')}</small></h2>
+        <h2>🛎️ ${T('guests')}</h2>
         ${S.guests.length ? S.guests.map(guestCard).join('') : `<div class="empty">🌧️ ${T('noGuests')}</div>`}
         ${G.upg('apprentice') ? `<div class="note">🧑‍🎓 ${T('apprenticeWorks')}</div>` : ''}
       </section>
@@ -606,7 +605,6 @@ const UI = (() => {
         ['🌱', T('s.harvested'), fmt(s.harvested)], ['🧤', T('s.processed'), fmt(s.processed)],
         ['🗄️', T('s.plants'), Object.keys(S.unlocked).length + ' / ' + PLANT_LIST.length],
         ['🍵', T('s.products'), Object.keys(S.products).length], ['📜', T('s.recipes'), Object.keys(S.recipes).length + ' / ' + RECIPES.length],
-        ['🚪', T('s.left'), fmt(s.left)],
       ];
       body = `<div class="stats">${rows.map(r => `<div class="stat"><span>${r[0]}</span><b>${r[2]}</b><small>${r[1]}</small></div>`).join('')}</div>`;
     }
@@ -693,12 +691,6 @@ const UI = (() => {
     document.querySelectorAll('.sprout').forEach((el, i) => {
       const pl = S.plots[i]; if (pl) el.style.setProperty('--g', pl.left <= 0 ? 1 : 1 - pl.left / pl.dur);
     });
-    document.querySelectorAll('[data-gpat]').forEach(el => {
-      const g = S.guests.find(x => x.id === +el.dataset.gpat); if (g) el.style.setProperty('--p', g.pat / g.patMax);
-    });
-    document.querySelectorAll('[data-gbar]').forEach(el => {
-      const g = S.guests.find(x => x.id === +el.dataset.gbar); if (g) el.style.width = g.pat / g.patMax * 100 + '%';
-    });
     const fb = $('#firebar'); if (fb) fb.style.width = S.fire + '%';
     const ft = $('#firetxt'); if (ft) ft.textContent = S.fire > 0 ? '🔥 ' + Math.round(S.fire) + ' %' : T('fireOut');
     const stove = document.querySelector('.stove'); if (stove) stove.style.setProperty('--fire', S.fire / 100);
@@ -711,7 +703,6 @@ const UI = (() => {
     const S = G.S;
     switch (type) {
       case 'guest': Sound.play('bell'); break;
-      case 'left': Sound.play('sad'); toast(`${d.av} ${T('guestLeft', esc(d.name))}`, 'sad'); break;
       case 'harvest': Sound.play('harvest'); floater(`+${d.n} 🌿`); break;
       case 'ripe': if (tab !== 'garden') Sound.play('pop'); break;
       case 'jobDone': Sound.play('done'); toast(`${icon(d.to, 22)} ${T('jobDone', esc(G.productShort(d.to, L())), d.n)}`); break;
