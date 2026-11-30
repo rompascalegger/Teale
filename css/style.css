@@ -435,7 +435,7 @@ h2 .selbox { font-size: .78rem; margin-left: auto; }
 .fxbar b { text-align: right; }
 .recipehit { font-weight: 800; padding: .35rem .6rem; border-radius: 8px; margin-bottom: .5rem; }
 .recipehit.known { background: #e8f0d8; color: #3a6a2a; }
-.recipehit.new { background: linear-gradient(90deg, #fff0b0, #ffe0f0); color: #7a4a1a; animation: pulse 1.8s infinite; }
+.recipehit.new { background: linear-gradient(90deg, #fff0b0, #ffe0f0); color: #7a4a1a; animation: twinkle 1.8s ease-in-out infinite; }
 .meta { font-size: .8rem; color: var(--ink2); margin-top: .3rem; }
 .bbtns { display: flex; gap: .5rem; }
 
@@ -516,7 +516,7 @@ h2 .selbox { font-size: .78rem; margin-left: auto; }
 .backdrop { position: absolute; inset: 0; background: rgba(20, 10, 5, .6); backdrop-filter: blur(3px); }
 .dialog {
   position: relative; background: var(--paper); border-radius: 18px; padding: 1.4rem; max-width: 560px; width: calc(100% - 2rem);
-  max-height: calc(100vh - 2rem); overflow: auto; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); animation: pop .3s ease-out;
+  max-height: calc(100vh - 2rem); overflow-x: hidden; overflow-y: auto; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); animation: pop .3s ease-out;
 }
 .dialog.wide { max-width: 760px; }
 .dialog .x { font-size: 1.2rem; top: .7rem; right: .8rem; }
@@ -530,7 +530,8 @@ h2 .selbox { font-size: .78rem; margin-left: auto; }
 .letter .stamp { position: absolute; top: -6px; left: -6px; font-size: 2rem; transform: rotate(-15deg); }
 .letter .btn { display: flex; margin: 1rem auto 0; }
 .discover { text-align: center; }
-.discover .sparkle { font-size: 2.4rem; animation: pulse 1.2s infinite; }
+.discover .sparkle { font-size: 2.4rem; animation: twinkle 1.6s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: .55; filter: drop-shadow(0 0 10px #ffd27a); } }
 .discover h1 { font-size: 2rem; color: var(--green); }
 .welcome ul { line-height: 1.8; }
 .help ol { padding-left: 1.2rem; line-height: 1.55; }
