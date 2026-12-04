@@ -148,12 +148,12 @@ const UI = (() => {
 
   /* ================= Tabs ================= */
   const TABS = [
-    ['shop', '🫖'], ['garden', '🌱'], ['workshop', '🔥'], ['blend', '🥣'], ['board', '🗄️'], ['book', '📖'], ['upgrades', '🛠️'],
+    ['shop', '🫖'], ['garden', '🌱'], ['workshop', '🔥'], ['blend', '🥣'], ['board', '🗄️'], ['lexicon', '🔍'], ['book', '📖'], ['upgrades', '🛠️'],
   ];
   function renderTabs() {
     const S = G.S;
     const ready = S.plots.filter(p => p && p.left <= 0).length;
-    const badge = { shop: S.guests.length, garden: ready };
+    const badge = { shop: S.guests.length + S.orders.filter(o => G.canDeliver(o)).length, garden: ready };
     $('#tabs').innerHTML = TABS.map(([id, i]) =>
       `<button class="tab ${tab === id ? 'on' : ''}" data-act="tab" data-a="${id}"><span>${i}</span><em>${T('tab.' + id)}</em>${badge[id] ? `<b class="badge">${badge[id]}</b>` : ''}</button>`).join('');
   }
@@ -163,13 +163,25 @@ const UI = (() => {
     const a = AILMENTS.find(x => x.id === g.ail);
     const w = g.wish ? WISHES.find(x => x.id === g.wish) : null;
     const needs = Object.keys(a.need);
-    return `<div class="card guest ${st.selGuest === g.id ? 'sel' : ''}" data-act="guest-sel" data-a="${g.id}">
+    const P = G.persOf(g);
+    const greet = g.grudge ? SENDAWAY.grudge[L()][0] : P.hi[L()][g.hi || 0];
+    const msg = st.guestMsg && st.guestMsg.id === g.id ? st.guestMsg : null;
+    let prepay = '';
+    if (g.prepaid) prepay = `<div class="prepaid">💰 ${T('prepaidInfo', g.prepaid)}</div>`;
+    else if (!g.asked) prepay = `<button class="btn tiny ghost" data-act="prepay" data-a="${g.id}" title="${T('prepayHint')}">💰 ${T('askPrepay')}</button>`;
+    return `<div class="card guest ${st.selGuest === g.id ? 'sel' : ''} ${g.grudge ? 'grudge' : ''}" data-act="guest-sel" data-a="${g.id}">
       <div class="gav">${g.av}</div>
       <div class="gbody">
         <div class="gname">${esc(g.name)} <span class="ail">· ${T('ail.' + a.id)}</span></div>
+        <div class="pers"><span class="ptag">${esc(P[L()])}</span>
+          ${g.visits > 1 ? `<span class="ptag reg">⭐ ${T('regular', g.visits)}</span>` : ''}${g.grudge ? `<span class="ptag angry">😠 ${T('grudge')}</span>` : ''}
+          <small class="pdesc">${esc(L() === 'de' ? P.dd : P.ed)}</small></div>
+        <div class="greet">${esc(greet)}</div>
         <div class="quote">„${esc(a[L()][g.qi])}“${w ? ` <em>${esc(w[L()])}</em>` : ''}</div>
-        <div class="needs">${needs.length ? needs.map(e => `<span class="fx" style="--c:${EFFECTS[e].c}">${EFFECTS[e].i} ${EFFECTS[e][L()]}</span>`).join('') : `<span class="fx free">✨ ${T('anyTasty')}</span>`}
+        <div class="needs">${needs.length ? needs.map(e => `<span class="fx link" style="--c:${EFFECTS[e].c}" data-act="lex-fx" data-a="${e}" title="${T('openLexicon')}">${EFFECTS[e].i} ${EFFECTS[e][L()]} 🔍</span>`).join('') : `<span class="fx free">✨ ${T('anyTasty')}</span>`}
           ${a.noCaff ? `<span class="fx nocaff">🚫☕ ${T('noCaffeine')}</span>` : ''}</div>
+        ${msg ? `<div class="bubble ${msg.cls || ''}">„${esc(msg.text)}“</div>` : ''}
+        <div class="gbtns">${prepay}<button class="btn tiny ghost" data-act="send-away" data-a="${g.id}" title="${g.prepaid ? T('sendAwayAngry') : T('sendAwayHint')}">🚪 ${T('sendAway')}</button></div>
       </div></div>`;
   }
   function tinCard(t, g) {
@@ -177,10 +189,10 @@ const UI = (() => {
     if (g) {
       const r = G.evalServe(t, g, { honey: st.honey && G.S.honey > 0, lemon: st.lemon && G.S.lemon > 0 });
       match = `<div class="match" title="${Math.round(r.score * 100)} %"><i style="width:${r.score * 100}%;--h:${r.score * 110}"></i></div>
-        <div class="mhint">${hearts(r.hearts)}${r.wishOk ? ' <span title="' + T('wishOk') + '">💝</span>' : ''}${r.caffClash ? ' <span title="' + T('caffClash') + '">☕⚠️</span>' : ''}</div>`;
+        <div class="mhint">${hearts(r.hearts)} <b class="gold">≈${r.total}🪙</b>${r.wishOk ? ' <span title="' + T('wishOk') + '">💝</span>' : ''}${r.caffClash ? ' <span title="' + T('caffClash') + '">☕⚠️</span>' : ''}</div>`;
     }
     return `<div class="card tin ${st.selTin === t.id ? 'sel' : ''}" data-act="tin-sel" data-a="${t.id}">
-      <div class="tinimg">${Icons.tin(tinColors(t), 44)}<b class="por">×${t.portions}</b></div>
+      <div class="tinimg">${Icons.tin(tinColors(t), 44)}<b class="por" title="${T('portions', t.portions)}">×${t.portions}</b></div>
       <div class="tbody">
         <div class="tname">${t.recipe ? '📜 ' : ''}${esc(G.tinName(t, L()))}</div>
         <div class="fxrow">${fxChips(t.fx, 5)}</div>
@@ -200,10 +212,17 @@ const UI = (() => {
     let serveBox = '';
     if (st.lastServe) {
       const { g: lg, r } = st.lastServe;
+      const parts = [`${T('price')} ${r.pay}`];
+      if (r.bonus) parts.push(`${T('thanksBonus')} ${r.bonus}`);
+      if (r.tip) parts.push(`${T('tip')} ${r.tip}`);
+      if (r.prepaid) parts.push(`${T('minusPrepaid')} −${r.prepaid}`);
+      let giftTxt = '';
+      if (r.gift) giftTxt = `<div class="gift">🎁 ${T('gift')}: ${r.gift.pid ? Icons.plant(r.gift.pid, 'fresh', 20) + ' ' + esc(PLANTS[r.gift.pid].name[L()]) : r.gift.i} ×${r.gift.n}</div>`;
       serveBox = `<div class="result">
         <div class="rav">${lg.av}</div>
-        <div><div class="rq">„${esc(reaction(r))}“</div>
-        <div>${hearts(r.hearts)} <b class="gold">+${r.pay + r.tip} 🪙</b>${r.tip ? ` <small>(${T('tip')} ${r.tip})</small>` : ''}</div></div></div>`;
+        <div><div class="rq">„${esc(reaction(r, lg))}“</div>
+        <div>${hearts(r.hearts)} <b class="gold">+${r.total} 🪙</b> <small>(${parts.join(' · ')})</small></div>
+        ${r.reconciled ? `<div class="gift">🤝 ${T('reconciled')}</div>` : ''}${giftTxt}</div></div>`;
     }
     const canServe = g && tin && !st.serving;
     return `<div class="cols shop">
@@ -211,6 +230,9 @@ const UI = (() => {
         <h2>🛎️ ${T('guests')}</h2>
         ${S.guests.length ? S.guests.map(guestCard).join('') : `<div class="empty">🌧️ ${T('noGuests')}</div>`}
         ${G.upg('apprentice') ? `<div class="note">🧑‍🎓 ${T('apprenticeWorks')}</div>` : ''}
+        <h2 class="mt">📋 ${T('orders')} <small>${S.orders.length}/3</small></h2>
+        <p class="hint">${T('ordersHint')}</p>
+        ${S.orders.length ? S.orders.map(orderCard).join('') : `<div class="empty small">${T('noOrders')}</div>`}
       </section>
       <section class="panel">
         <h2>🥫 ${T('tins')} <small>${S.tins.length}/${G.upg('tins')}</small></h2>
@@ -228,9 +250,34 @@ const UI = (() => {
       </section>
     </div>`;
   }
-  function reaction(r) {
+  function orderCard(o) {
+    const S = G.S, P = PERSONALITIES.find(p => p.id === o.pers) || PERSONALITIES[0];
+    const ok = G.canDeliver(o);
+    const items = o.items.map(it => {
+      if (it.recipe) {
+        const r = RECIPES.find(x => x.id === it.recipe);
+        const t = S.tins.find(x => x.recipe === it.recipe);
+        const have = t ? t.portions : 0;
+        return `<li>🥫 <b>${it.n}×</b> ${T('loadsOf')} <b>${esc(r[L()])}</b> <span class="have ${have >= it.n ? 'ok' : ''}">${have}/${it.n}</span></li>`;
+      }
+      const [pid, form] = G.split(it.k);
+      const have = S.inv[it.k] ? S.inv[it.k].n : 0;
+      const nm = G.isCamellia(pid) && STYLES[form] ? G.productShort(it.k, L()) : PLANTS[pid].name[L()];
+      return `<li>${icon(it.k, 22)} <b>${it.n}×</b> ${esc(nm)} ${formChip(it.k)} <span class="have ${have >= it.n ? 'ok' : ''}">${have}/${it.n}</span>
+        <small class="path">${formPath(pid, form)}</small></li>`;
+    }).join('');
+    return `<div class="card order ${ok ? 'ready' : ''}">
+      <div class="ohead"><span class="gav small">${o.av}</span><div><b>${esc(o.name)}</b> <span class="ptag">${esc(P[L()])}</span></div>
+        <b class="gold">${o.reward} 🪙</b></div>
+      <ul class="oitems">${items}</ul>
+      <div class="gbtns"><button class="btn tiny" data-act="order-deliver" data-a="${o.id}" ${ok ? '' : 'disabled'}>📦 ${T('deliver')}</button>
+        <button class="btn tiny ghost" data-act="order-decline" data-a="${o.id}">✕ ${T('decline')}</button></div></div>`;
+  }
+  function reaction(r, g) {
     if (r.caffClash) return T('react.caff');
-    const base = T('react.' + r.hearts);
+    const P = g ? G.persOf(g) : null;
+    let base = T('react.' + r.hearts);
+    if (P) { const lines = (r.hearts >= 2 ? P.good : P.bad)[L()]; base = lines[g.id % lines.length]; }
     return r.wishOk ? base + ' ' + T('react.wish') : base;
   }
 
@@ -283,16 +330,39 @@ const UI = (() => {
   const ST_INFO = {
     rack: { i: '🧺' }, oven: { i: '🔥' }, mortar: { i: '🪨' }, jars: { i: '⚗️' }, workshop: { i: '🍃' },
   };
-  function invList() {
-    const S = G.S;
-    const keys = Object.keys(S.inv).filter(k => {
-      const form = G.split(k)[1];
-      if (st.invFilter === 'fresh') return form === 'fresh';
-      if (st.invFilter === 'dried') return form === 'dried';
-      if (st.invFilter === 'done') return form !== 'fresh' && form !== 'dried';
-      return true;
-    }).sort((a, b) => pname(a).localeCompare(pname(b)));
-    return keys;
+  const FORM_ORDER = ['fresh', 'dried', 'cut', 'roasted', 'extract', 'fermented', 'white', 'green', 'oolong', 'black', 'puerh', 'matcha', 'smoked'];
+  /* Vorrat nach Zutat gruppieren und filtern: f = Form-Filter, q = Suche, fx = Wirkung, boardOnly */
+  function invGroups(f, q, fx, boardOnly) {
+    const S = G.S, groups = {};
+    q = (q || '').trim().toLowerCase();
+    Object.keys(S.inv).forEach(k => {
+      const [pid, form] = G.split(k);
+      const p = PLANTS[pid];
+      if (boardOnly && !S.board.includes(pid)) return;
+      if (f === 'fresh' && form !== 'fresh') return;
+      if (f === 'dried' && form !== 'dried') return;
+      if (f === 'done' && (form === 'fresh' || form === 'dried')) return;
+      if (f === 'ready' && G.actionsFor(k).length && form === 'fresh') return;
+      if (q && !(p.name.de + ' ' + p.name.en + ' ' + p.lat + ' ' + pname(k)).toLowerCase().includes(q)) return;
+      if (fx && !(G.productFx(pid, form)[fx] > 0)) return;
+      (groups[pid] = groups[pid] || []).push(k);
+    });
+    return Object.keys(groups)
+      .sort((a, b) => PLANTS[a].name[L()].localeCompare(PLANTS[b].name[L()]))
+      .map(pid => ({ pid, keys: groups[pid].sort((a, b) => FORM_ORDER.indexOf(G.split(a)[1]) - FORM_ORDER.indexOf(G.split(b)[1])) }));
+  }
+  function nextStep(k) {
+    const acts = G.actionsFor(k);
+    if (!acts.length) return `<span class="next done">✓ ${T('next.done')}</span>`;
+    const sts = [...new Set(acts.map(a => a.st))];
+    return `<span class="next">→ ${sts.map(s => ST_INFO[s].i).join(' ')}</span>`;
+  }
+  function invFilterBar(prefix, f, q, fx) {
+    const chips = ['all', 'fresh', 'dried', 'done'].map(x => `<button class="chipbtn ${f === x ? 'on' : ''}" data-act="${prefix}-filter" data-a="${x}">${T('inv.' + x)}</button>`).join('');
+    return `<div class="filters invf">
+      <input class="search" type="search" id="${prefix}q" placeholder="🔍 ${T('searchIng')}" value="${esc(q || '')}">
+      <select class="selbox" data-chg="${prefix}fx"><option value="">${T('allEffects')}</option>${Object.keys(EFFECTS).map(e => `<option value="${e}" ${fx === e ? 'selected' : ''}>${EFFECTS[e].i} ${EFFECTS[e][L()]}</option>`).join('')}</select>
+      <div class="chips">${chips}</div></div>`;
   }
   function actionLabel(a) {
     if (a.st === 'oven') return OVEN_MODES[a.mode][L()];
@@ -376,12 +446,18 @@ const UI = (() => {
   }
   function renderWorkshop() {
     const S = G.S;
-    const keys = invList();
-    const filters = ['all', 'fresh', 'dried', 'done'].map(f => `<button class="chipbtn ${st.invFilter === f ? 'on' : ''}" data-act="inv-filter" data-a="${f}">${T('inv.' + f)}</button>`).join('');
-    const inv = keys.map(k => {
-      const it = S.inv[k];
-      return `<div class="irow ${st.selInv === k ? 'sel' : ''} ${G.actionsFor(k).length ? '' : 'final'}" data-act="inv-sel" data-a="${k}">
-        ${icon(k, 30)}<div class="iname"><b>${esc(pname(k))}</b> ${formChip(k)}</div><span class="cnt">×${it.n}</span>${stars(it.q)}</div>`;
+    const groups = invGroups(st.invFilter, st.invQ, st.invFx, false);
+    const inv = groups.map(({ pid, keys }) => {
+      const p = PLANTS[pid];
+      const tot = keys.reduce((s, k) => s + S.inv[k].n, 0);
+      return `<div class="igroup">
+        <div class="ghead" data-act="plant-info" data-a="${pid}">${Icons.plant(pid, 'fresh', 26)}<div><b>${esc(p.name[L()])}</b><span class="latin">${esc(p.lat)}</span></div><span class="cnt">Σ ${tot}</span></div>
+        ${keys.map(k => {
+          const it = S.inv[k], form = G.split(k)[1];
+          const nm = G.isCamellia(pid) && STYLES[form] ? STYLES[form][L()] : flabel(form);
+          return `<div class="irow ${st.selInv === k ? 'sel' : ''}" data-act="inv-sel" data-a="${k}">
+            ${icon(k, 24)}<span class="form f-${form}">${esc(nm)}</span><span class="cnt">×${it.n}</span>${stars(it.q)}${nextStep(k)}</div>`;
+        }).join('')}</div>`;
     }).join('');
     const fire = Math.round(S.fire);
     const ovenExtra = `<div class="fire">
@@ -395,9 +471,10 @@ const UI = (() => {
         <button class="btn tiny ghost" data-act="supply" data-a="alcohol" data-b="1" ${S.coins < ALCOHOL_PRICE ? 'disabled' : ''}>+1 · ${ALCOHOL_PRICE}🪙</button></div>` : '';
     return `<div class="cols workshop">
       <section class="panel inv">
-        <h2>🫙 ${T('stock')}</h2>
-        <div class="filters">${filters}</div>
-        <div class="invlist">${inv || `<div class="empty small">${T('emptyStock')}</div>`}</div>
+        <h2>🫙 ${T('stock')} <small>${T('byIngredient')}</small></h2>
+        ${invFilterBar('inv', st.invFilter, st.invQ, st.invFx)}
+        <div class="invlegend">→ 🧺🔥🪨⚗️🍃 ${T('invLegend')}</div>
+        <div class="invlist">${inv || `<div class="empty small">${Object.keys(S.inv).length ? T('nothingFound') : T('emptyStock')}</div>`}</div>
       </section>
       <section class="panel acts">
         <h2>🧤 ${T('process')}</h2>
@@ -418,19 +495,14 @@ const UI = (() => {
     const S = G.S;
     const max = G.upg('blend');
     st.blend = st.blend.filter(c => S.inv[c.k]);
-    const keys = Object.keys(S.inv).filter(k => {
-      const [pid] = G.split(k);
-      if (!S.board.includes(pid)) return false;
-      if (st.blendFx) return (G.productFx(...G.split(k))[st.blendFx] || 0) > 0;
-      return true;
-    }).sort((a, b) => pname(a).localeCompare(pname(b)));
-    const fxFilter = `<select class="selbox" data-chg="blendfx"><option value="">${T('allEffects')}</option>${Object.keys(EFFECTS).map(e => `<option value="${e}" ${st.blendFx === e ? 'selected' : ''}>${EFFECTS[e].i} ${EFFECTS[e][L()]}</option>`).join('')}</select>`;
-    const ing = keys.map(k => {
-      const it = S.inv[k], [pid, form] = G.split(k);
+    const groups = invGroups(st.blendF, st.blendQ, st.blendFx, true);
+    const ing = groups.map(({ pid, keys }) => `<div class="ingroup"><div class="ghead small">${Icons.plant(pid, 'fresh', 20)}<b>${esc(PLANTS[pid].name[L()])}</b></div><div class="ings">${keys.map(k => {
+      const it = S.inv[k], form = G.split(k)[1];
       const inB = st.blend.find(c => c.k === k);
+      const nm = G.isCamellia(pid) && STYLES[form] ? STYLES[form][L()] : flabel(form);
       return `<div class="ing ${inB ? 'in' : ''}" data-act="blend-add" data-a="${k}" title="${esc(pname(k))}">
-        ${icon(k, 38)}<b>${esc(pname(k))}</b>${formChip(k)}<div class="fxrow">${fxChips(G.productFx(pid, form), 3)}</div><span class="cnt">×${it.n}</span></div>`;
-    }).join('');
+        ${icon(k, 34)}<span class="form f-${form}">${esc(nm)}</span><div class="fxrow">${fxChips(G.productFx(pid, form), 3)}</div><span class="cnt">×${it.n}</span></div>`;
+    }).join('')}</div></div>`).join('');
     const slots = [];
     for (let i = 0; i < max; i++) {
       const c = st.blend[i];
@@ -446,7 +518,8 @@ const UI = (() => {
       const fxs = Object.keys(a.fx).sort((x, y) => a.fx[y] - a.fx[x]);
       const known = a.recipe && S.recipes[a.recipe.id];
       preview = `
-        ${a.recipe ? `<div class="recipehit ${known ? 'known' : 'new'}">${known ? '📜 ' + esc(a.recipe[L()]) : '✨ ' + T('unknownBlend')}</div>` : ''}
+        ${a.recipe ? `<div class="recipehit ${known ? 'known' : 'new'}">${known ? '📜 ' + esc(a.recipe[L()]) : '✨ ' + T('unknownBlend')}</div>` : nearHint(st.blend)}
+        ${a.recipe && known ? `<div class="prep">${prepText(a.recipe)}</div>` : ''}
         <div class="fxbars">${fxs.map(e => `<div class="fxbar"><span>${EFFECTS[e].i} ${EFFECTS[e][L()]}</span><div class="bar"><i style="width:${Math.min(100, a.fx[e] / 3 * 100)}%;background:${EFFECTS[e].c}"></i></div><b>${a.fx[e].toFixed(1)}</b></div>`).join('')}</div>
         <div class="trow">${tasteChips(a.tastes)}${a.caff ? '<span class="taste caff">☕ ' + T('caffeine') + '</span>' : '<span class="taste">🌙 ' + T('caffeineFree') + '</span>'}<span class="taste">🌡️ ${a.temp} °C</span></div>
         <div class="meta">${stars(a.q)} · ${T('portions', a.portions)}</div>`;
@@ -454,9 +527,10 @@ const UI = (() => {
     const full = S.tins.length >= G.upg('tins');
     return `<div class="cols blend">
       <section class="panel">
-        <h2>🫙 ${T('ingredients')} ${fxFilter}</h2>
+        <h2>🫙 ${T('ingredients')} <small>${T('byIngredient')}</small></h2>
         <p class="hint">${T('blendHint')}</p>
-        <div class="ings">${ing || `<div class="empty small">${T('noIngredients')}</div>`}</div>
+        ${invFilterBar('blend', st.blendF, st.blendQ, st.blendFx)}
+        <div class="inglist">${ing || `<div class="empty small">${T('noIngredients')}</div>`}</div>
       </section>
       <section class="panel bowl">
         <h2>🥣 ${T('mixTable')} <small>${st.blend.length}/${max}</small></h2>
@@ -470,6 +544,43 @@ const UI = (() => {
         <div class="note">📖 ${T('recipesFound', Object.keys(S.recipes).length, RECIPES.length)}</div>
       </section>
     </div>`;
+  }
+
+  /* Rezept knapp verfehlt: gleiche Pflanzen, falsche Verarbeitung oder Anteile */
+  function nearHint(comps) {
+    if (!comps.length) return '';
+    const n = G.nearRecipe(comps);
+    if (!n) return '';
+    const known = G.S.recipes[n.r.id];
+    const name = known ? esc(n.r[L()]) : T('aRecipe');
+    let why = '';
+    if (n.wrongForm.length) why = T('nearForm', n.wrongForm.map(sp => specName(sp) + ' → ' + specFormLabel(sp)).join(', '));
+    else if (n.wrongRatio) why = T('nearRatio', n.r.c.map(s => G.parseSpec(s).parts).join(' : '));
+    return `<div class="recipehit near">🔎 ${T('nearly', name)} ${why}</div>`;
+  }
+  function specName(sp) {
+    if (sp.plant === 'tea') return T('teaPlant');
+    if (G.isCamellia(sp.plant) && STYLES[sp.form]) return G.productShort(G.key(sp.plant, sp.form), L());
+    return PLANTS[sp.plant].name[L()];
+  }
+  function specFormLabel(sp) { return sp.form ? flabel(sp.form) : T('anyForm'); }
+  /* Weg zur Form als kurze Anleitung */
+  function formPath(pid, form) {
+    const camellia = G.isCamellia(pid);
+    const P = {
+      fresh: '🌱 ' + T('path.fresh'), dried: camellia ? '' : '🧺/🔥 ' + T('path.dried'),
+      cut: '🧺 → 🪨 ' + T('path.cut'), extract: '🧺 → (🪨) → ⚗️ ' + T('path.extract'),
+      roasted: '🧺 → 🔥 ' + T('path.roasted'), fermented: '🍃 ' + T('path.workshop'),
+      white: '🧺 ' + T('path.white'), green: '🍃 ' + T('path.workshop'), oolong: '🍃 ' + T('path.workshop'),
+      black: '🍃 ' + T('path.workshop'), puerh: '🍃 ' + T('path.workshop'),
+      matcha: '🍃 → 🪨 ' + T('path.matcha'), smoked: '🍃 → 🔥 ' + T('path.smoked'),
+    };
+    return P[form] || '';
+  }
+  function prepText(r) {
+    if (!r.p) return '';
+    const p = r.p;
+    return `<b>🫖 ${T('prep')}:</b> ${T('prep.' + p.m)} · 🌡️ ${p.t} °C${p.min ? ' · ⏱️ ' + (p.min >= 60 ? (p.min / 60) + ' h' : p.min + ' min') : ''}`;
   }
 
   /* ================= BOARD & DRAWER ================= */
@@ -565,31 +676,111 @@ const UI = (() => {
           <h3>${T('processing')}</h3><ul class="proc">${proc.map(x => `<li>${x}</li>`).join('')}</ul></div>
       </div>
       ${recs.length ? `<h3>${T('inRecipes')}</h3><div class="trow">${recs.map(r => `<span class="taste">${S.recipes[r.id] ? '📜 ' + esc(r[l]) : '❔ ???'}</span>`).join('')}</div>` : ''}
-      <div class="piact">${action}</div>
+      <div class="piact">${action}<button class="btn ghost" data-act="lex-plant" data-a="${pid}">🔍 ${T('inLexicon')}</button></div>
       <p class="disclaimer">${T('disclaimer')}</p></div>`, 'wide');
+  }
+
+  /* ================= LEXIKON ================= */
+  function allForms(pid) {
+    const p = PLANTS[pid];
+    if (G.isCamellia(pid)) return ['fresh', 'white', 'green', 'oolong', 'black', 'puerh', 'matcha', 'smoked'];
+    const f = ['fresh', 'dried', 'cut', 'extract'];
+    if (p.roast) f.push('roasted');
+    if (p.ferm) f.push('fermented');
+    return f;
+  }
+  function lexStatus(pid) {
+    const S = G.S;
+    if (S.board.includes(pid)) return `<span class="tag on">🫙</span>`;
+    if (S.unlocked[pid]) return `<button class="btn tiny ghost" data-act="board-add" data-a="${pid}" title="${T('toBoard')}">＋🫙</button>`;
+    if (!G.canSeed(pid)) return `<span class="tag lock">🔒 ${TIER_LEVEL[PLANTS[pid].tier]}</span>`;
+    return `<button class="btn tiny" data-act="seed-buy" data-a="${pid}" ${S.coins < G.seedPrice(pid) ? 'disabled' : ''}>🌰 ${G.seedPrice(pid)}🪙</button>`;
+  }
+  function lexScopeOk(pid) {
+    const S = G.S, sc = st.lexScope || 'all';
+    if (sc === 'owned') return !!S.unlocked[pid];
+    if (sc === 'board') return S.board.includes(pid);
+    return true;
+  }
+  function formName(pid, form) { return G.isCamellia(pid) && STYLES[form] ? STYLES[form][L()] : flabel(form); }
+  function renderLexicon() {
+    const S = G.S;
+    const mode = st.lexMode || 'fx';
+    const modes = ['fx', 'plant'].map(m => `<button class="chipbtn ${mode === m ? 'on' : ''}" data-act="lex-mode" data-a="${m}">${T('lex.' + m)}</button>`).join('');
+    const scopes = ['all', 'owned', 'board'].map(m => `<button class="chipbtn ${(st.lexScope || 'all') === m ? 'on' : ''}" data-act="lex-scope" data-a="${m}">${T('df.' + m)}</button>`).join('');
+    let body = '';
+    if (mode === 'fx') {
+      const e = st.lexFx || 'immune';
+      const picker = `<div class="fxpick">${Object.keys(EFFECTS).map(x => `<button class="fx pick ${x === e ? 'on' : ''}" style="--c:${EFFECTS[x].c}" data-act="lex-fx" data-a="${x}">${EFFECTS[x].i} ${EFFECTS[x][L()]}</button>`).join('')}</div>`;
+      const ails = AILMENTS.filter(a => a.need[e]);
+      const rows = PLANT_LIST.filter(p => lexScopeOk(p.id)).map(p => {
+        const vals = allForms(p.id).map(f => ({ f, v: G.productFx(p.id, f)[e] || 0 })).filter(x => x.v > 0);
+        if (!vals.length) return null;
+        // Tinkturen sind immer am stärksten – für den Tee zählt die beste Nicht-Tinktur-Form
+        const teaVals = vals.filter(x => x.f !== 'extract');
+        const best = (teaVals.length ? teaVals : vals).reduce((a, b) => b.v > a.v ? b : a);
+        return { p, vals, best };
+      }).filter(Boolean).sort((a, b) => b.best.v - a.best.v || a.p.name[L()].localeCompare(b.p.name[L()]));
+      const recs = RECIPES.filter(r => (recipeInfo(r).fx[e] || 0) >= 1).map(r => S.recipes[r.id] ? '📜 ' + esc(r[L()]) : '❔').join(' · ');
+      body = `${picker}
+        <div class="lexhead" style="--c:${EFFECTS[e].c}"><h3>${EFFECTS[e].i} ${EFFECTS[e][L()]}</h3>
+          <div>${T('neededBy')}: ${ails.map(a => a.lvl <= S.level ? `<span class="taste">${T('ail.' + a.id)} · ${a.need[e]}</span>` : `<span class="taste">🔒 ${T('lvl')} ${a.lvl}</span>`).join('') || '–'}</div>
+          ${recs ? `<div class="hint">${T('inRecipes')}: ${recs}</div>` : ''}
+          <p class="hint">${T('lexExplain')}</p></div>
+        <div class="lexrows">${rows.map(({ p, vals, best }) => {
+          const fresh = vals.find(x => x.f === 'fresh');
+          const gain = fresh && best.f !== 'fresh' ? Math.round((best.v / fresh.v - 1) * 100) : 0;
+          return `<div class="lexrow ${S.unlocked[p.id] ? '' : 'unowned'}">
+            <div class="lexplant" data-act="lex-plant" data-a="${p.id}">${Icons.plant(p.id, best.f, 34)}<div><b>${esc(p.name[L()])}</b><div class="latin">${esc(p.lat)}</div></div></div>
+            <div class="lexpills">${vals.map(x => `<span class="lpill ${x === best ? 'best' : ''} ${S.products[G.key(p.id, x.f)] ? 'made' : ''}" title="${esc(formPath(p.id, x.f))}">${x === best ? '★ ' : ''}${esc(formName(p.id, x.f))} <b>${x.v.toFixed(1)}</b></span>`).join('')}
+              <div class="lexbest">${T('bestForTea')}: <b>${esc(formName(p.id, best.f))}</b>${gain ? ` (+${gain} % ${T('vsFresh')})` : ''} · ${formPath(p.id, best.f)}${vals.some(x => x.f === 'extract') ? ' · ⚗️ ' + T('tinctureBoost') : ''}</div></div>
+            <div class="lexstat">${lexStatus(p.id)}</div></div>`;
+        }).join('') || `<div class="empty small">${T('nothingFound')}</div>`}</div>`;
+    } else {
+      const pid = st.lexPlant && PLANTS[st.lexPlant] ? st.lexPlant : (S.board[0] || 'kamille');
+      const p = PLANTS[pid];
+      const opts = PLANT_LIST.filter(x => lexScopeOk(x.id) || x.id === pid).slice().sort((a, b) => a.name[L()].localeCompare(b.name[L()]))
+        .map(x => `<option value="${x.id}" ${x.id === pid ? 'selected' : ''}>${esc(x.name[L()])} – ${esc(x.lat)}</option>`).join('');
+      const forms = allForms(pid);
+      const rows = forms.map(f => {
+        const fx = G.productFx(pid, f), made = S.products[G.key(pid, f)];
+        const keys = Object.keys(fx).sort((a, b) => fx[b] - fx[a]);
+        return `<tr class="${made ? 'made' : ''}"><td>${Icons.plant(pid, f, 30)}</td>
+          <td><b>${esc(formName(pid, f))}</b>${made ? ' <span class="made-tag">✓</span>' : ''}<div class="path">${formPath(pid, f)}</div></td>
+          <td>${keys.map(e => `<span class="fx" style="--c:${EFFECTS[e].c}">${EFFECTS[e].i} ${EFFECTS[e][L()]} <b>${fx[e].toFixed(1)}</b></span>`).join('')}</td>
+          <td>${tasteChips(G.productTaste(pid, f).slice(0, 3))}<span class="taste">🌡️ ${G.productTemp(pid, f)} °C</span></td></tr>`;
+      }).join('');
+      body = `<div class="filters"><select class="selbox wide" data-chg="lexplant">${opts}</select></div>
+        <div class="lexhead"><div class="lexplant" data-act="plant-info" data-a="${pid}">${Icons.plant(pid, 'fresh', 54)}<div><h3>${esc(p.name[L()])}</h3><div class="latin">${esc(p.lat)} · ${esc(p.fam)} · ${PARTS[p.part][L()]}</div></div></div>
+          <div class="lexstat">${lexStatus(pid)}</div></div>
+        <p class="hint">${T('lexPlantExplain')}</p>
+        <table class="lextable"><thead><tr><th></th><th>${T('processing')}</th><th>${T('effects')}</th><th>${T('taste')}</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+    return `<section class="panel"><h2>🔍 ${T('lexicon')}</h2>
+      <div class="filters">${modes}<span class="sep"></span>${scopes}</div>${body}</section>`;
   }
 
   /* ================= BOOK ================= */
   function renderBook() {
     const S = G.S;
-    const tabs = ['recipes', 'ailments', 'stats'].map(b => `<button class="chipbtn ${st.bookTab === b ? 'on' : ''}" data-act="book-tab" data-a="${b}">${T('book.' + b)}</button>`).join('');
+    const tabs = ['recipes', 'ailments', 'guests', 'stats'].map(b => `<button class="chipbtn ${st.bookTab === b ? 'on' : ''}" data-act="book-tab" data-a="${b}">${T('book.' + b)}</button>`).join('');
     let body = '';
     if (st.bookTab === 'recipes') {
-      body = `<div class="recipes">${RECIPES.map(r => {
+      const q = (st.recQ || '').trim().toLowerCase();
+      const list = RECIPES.filter(r => {
         const known = S.recipes[r.id];
-        const comps = r.c.map((c, i) => {
-          const [pid, form] = c.split(':');
-          const realPid = pid === 'tea' ? 'camellia_s' : pid;
-          const f = form || 'dried';
-          if (!known && i > 0) return `<span class="rc unknown">❔</span>`;
-          const nm = pid === 'tea' ? STYLES[f][L()] : (STYLES[f] && G.isCamellia(pid) ? G.productShort(G.key(pid, f), L()) : PLANTS[pid].name[L()] + (form ? ' (' + flabel(form) + ')' : ''));
-          return `<span class="rc">${Icons.plant(realPid, f, 24)} ${esc(nm)}</span>`;
-        }).join('');
-        return `<div class="card recipe ${known ? 'known' : ''}">
-          <h3>${known ? '📜 ' + esc(r[L()]) : '❔ ' + T('unknownRecipe')}</h3>
-          <div class="rcs">${comps}</div>
-          ${known ? `<p>${esc(L() === 'de' ? r.dd : r.ed)}</p>` : `<p class="hint">${T('recipeHint', r.c.length)}</p>`}</div>`;
-      }).join('')}</div>`;
+        if (st.recF === 'known' && !known) return false;
+        if (st.recF === 'open' && known) return false;
+        const info = recipeInfo(r);
+        if (st.recFx && !(info.fx[st.recFx] > 0)) return false;
+        if (q && !(known ? r.de + ' ' + r.en : '').toLowerCase().includes(q) && !info.names.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const filt = `<div class="filters">
+        <input class="search" type="search" id="recq" placeholder="🔍 ${T('searchRecipe')}" value="${esc(st.recQ || '')}">
+        <select class="selbox" data-chg="recfx"><option value="">${T('allEffects')}</option>${Object.keys(EFFECTS).map(e => `<option value="${e}" ${st.recFx === e ? 'selected' : ''}>${EFFECTS[e].i} ${EFFECTS[e][L()]}</option>`).join('')}</select>
+        ${['all', 'known', 'open'].map(f => `<button class="chipbtn ${(st.recF || 'all') === f ? 'on' : ''}" data-act="rec-filter" data-a="${f}">${T('rf.' + f)}</button>`).join('')}</div>`;
+      body = filt + `<p class="hint">${T('recipeExplain')}</p><div class="recipes">${list.map(recipeCard).join('') || `<div class="empty small">${T('nothingFound')}</div>`}</div>`;
     } else if (st.bookTab === 'ailments') {
       body = `<div class="ails">${AILMENTS.map(a => {
         const open = a.lvl <= S.level;
@@ -597,6 +788,16 @@ const UI = (() => {
           ${open ? `<p class="quote">„${esc(a[L()][0])}“</p><div class="needs">${Object.keys(a.need).map(e => `<span class="fx" style="--c:${EFFECTS[e].c}">${EFFECTS[e].i} ${EFFECTS[e][L()]}</span>`).join('') || '✨ ' + T('anyTasty')}${a.noCaff ? ` <span class="fx nocaff">🚫☕</span>` : ''}</div>
           <small>${T('servedN', S.served[a.id] || 0)}</small>` : ''}</div>`;
       }).join('')}</div>`;
+    } else if (st.bookTab === 'guests') {
+      const regs = Object.values(S.regulars).sort((x, y) => y.visits - x.visits);
+      body = `<p class="hint">${T('regularsExplain')}</p><div class="ails">${regs.map(r => {
+        const P = PERSONALITIES.find(p => p.id === r.pers) || PERSONALITIES[0];
+        return `<div class="card ail"><h3>${r.av} ${esc(r.name)} ${r.angry ? '😠' : ''}</h3>
+          <div class="pers"><span class="ptag">${esc(P[L()])}</span><small class="pdesc">${esc(L() === 'de' ? P.dd : P.ed)}</small></div>
+          <small>${T('visits', r.visits)} · ${r.served ? hearts(Math.round(r.hearts / r.served)) : '–'} ${r.angry ? '· ' + T('grudge') : ''}</small></div>`;
+      }).join('') || `<div class="empty small">${T('noRegulars')}</div>`}</div>
+        <h3>${T('personalities')}</h3><div class="ails">${PERSONALITIES.map(P => `<div class="card ail"><h3>${P.av[0]} ${esc(P[L()])}</h3><p class="hint">${esc(L() === 'de' ? P.dd : P.ed)}</p>
+          <small>${P.prepay === 'no' ? '🚫 ' + T('noPrepay') : P.prepay === 'grudging' ? '💰 ' + T('smallPrepay') : '💰 ' + T('yesPrepay')}</small></div>`).join('')}</div>`;
     } else {
       const s = S.stats;
       const rows = [
@@ -605,10 +806,48 @@ const UI = (() => {
         ['🌱', T('s.harvested'), fmt(s.harvested)], ['🧤', T('s.processed'), fmt(s.processed)],
         ['🗄️', T('s.plants'), Object.keys(S.unlocked).length + ' / ' + PLANT_LIST.length],
         ['🍵', T('s.products'), Object.keys(S.products).length], ['📜', T('s.recipes'), Object.keys(S.recipes).length + ' / ' + RECIPES.length],
+        ['⭐', T('s.regulars'), Object.keys(S.regulars).length], ['💰', T('s.prepaid'), fmt(s.prepaid || 0)], ['😠', T('s.angry'), fmt(s.angry || 0)],
       ];
       body = `<div class="stats">${rows.map(r => `<div class="stat"><span>${r[0]}</span><b>${r[2]}</b><small>${r[1]}</small></div>`).join('')}</div>`;
     }
     return `<section class="panel"><h2>📖 ${T('book')}</h2><div class="filters">${tabs}</div>${body}</section>`;
+  }
+
+  /* Rezept auswerten: Wirkung (bei voller Qualität), Namen, Hilfe bei Beschwerden */
+  function specToKey(sp) {
+    const pid = sp.plant === 'tea' ? (G.S.inv[G.key('camellia_a', sp.form)] ? 'camellia_a' : 'camellia_s') : sp.plant;
+    return G.key(pid, sp.form || 'dried');
+  }
+  function recipeInfo(r) {
+    const sps = r.c.map(G.parseSpec);
+    const comps = sps.map(sp => ({ k: specToKey(sp), parts: sp.parts, q: 1 }));
+    const fx = {}, a = G.analyzeBlend(comps.map(c => Object.assign({}, c)));
+    Object.assign(fx, a ? a.fx : {});
+    const helps = AILMENTS.filter(x => x.lvl <= G.S.level && Object.keys(x.need).length && Object.keys(x.need).every(e => (fx[e] || 0) >= x.need[e] * 0.6));
+    return { sps, fx, helps, caff: a && a.caff, names: sps.map(specName).join(' ') };
+  }
+  function recipeCard(r) {
+    const S = G.S, known = S.recipes[r.id], info = recipeInfo(r);
+    const shown = G.hintsShown(r.id);
+    const ings = info.sps.map((sp, i) => {
+      if (i >= shown) return `<li class="rc unknown">❔ <i>${T('unknownIngredient')}</i></li>`;
+      const k = specToKey(sp), [pid, form] = G.split(k);
+      const have = Object.keys(S.inv).some(x => G.specMatches(sp, ...G.split(x)) && S.inv[x].n >= sp.parts);
+      return `<li class="rc">${Icons.plant(pid, form, 26)}<b class="pt">${sp.parts}×</b>
+        <span><b>${esc(specName(sp))}</b> <span class="form f-${sp.form || 'dried'}">${esc(specFormLabel(sp))}</span>
+        <small class="path">${formPath(pid, sp.form || 'dried')}</small></span>${have ? '<span class="have" title="' + T('inStock') + '">✓</span>' : ''}</li>`;
+    }).join('');
+    let btn = '';
+    if (known || shown >= r.c.length) btn = `<button class="btn tiny" data-act="recipe-load" data-a="${r.id}">🥣 ${known ? T('remix') : T('tryIt')}</button>`;
+    if (!known && shown < r.c.length) btn += `<button class="btn tiny ghost" data-act="recipe-hint" data-a="${r.id}" ${S.coins < G.hintCost(r.id) ? 'disabled' : ''}>🔎 ${T('buyHint')} · ${G.hintCost(r.id)}🪙</button>`;
+    return `<div class="card recipe ${known ? 'known' : ''}">
+      <h3>${known ? '📜 ' + esc(r[L()]) : '❔ ' + T('unknownRecipe')} <small>${T('nIngredients', r.c.length)}</small></h3>
+      ${known ? `<p class="rdesc">${esc(L() === 'de' ? r.dd : r.ed)}</p>` : ''}
+      <div class="rfor"><b>${T('goodFor')}:</b> ${fxChips(info.fx, 4)}${info.caff ? '<span class="taste caff">☕</span>' : ''}</div>
+      ${info.helps.length ? `<div class="rhelps">🛎️ ${info.helps.map(x => T('ail.' + x.id)).join(', ')}</div>` : ''}
+      <ol class="rcs">${ings}</ol>
+      <div class="prep">${prepText(r)}</div>
+      <div class="rbtns">${btn}</div></div>`;
   }
 
   /* ================= UPGRADES ================= */
@@ -654,11 +893,14 @@ const UI = (() => {
     const S = G.S;
     renderTop(); renderScene(); renderGoal(); renderTabs();
     document.body.dataset.tab = tab;
-    const focused = document.activeElement && document.activeElement.id === 'dq';
-    if (focused) { $('#dlist').innerHTML = drawerList(); return; }
+    const ae = document.activeElement;
+    if (ae && ae.id === 'dq') { $('#dlist').innerHTML = drawerList(); return; }
+    // Suchfelder behalten Fokus und Cursor über das Neuzeichnen hinweg
+    const keep = ae && ae.classList && ae.classList.contains('search') && ae.id ? { id: ae.id, pos: ae.selectionStart } : null;
     const main = $('#main');
-    const html = { shop: renderShop, garden: renderGarden, workshop: renderWorkshop, blend: renderBlend, board: renderBoard, book: renderBook, upgrades: renderUpgrades }[tab]();
+    const html = { shop: renderShop, garden: renderGarden, workshop: renderWorkshop, blend: renderBlend, board: renderBoard, lexicon: renderLexicon, book: renderBook, upgrades: renderUpgrades }[tab]();
     main.innerHTML = html;
+    if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); try { el.setSelectionRange(keep.pos, keep.pos); } catch (e) { } } }
     Sound.setFire(S.fire);
   }
   function schedule() { if (!pending) { pending = true; requestAnimationFrame(render); } }
@@ -718,10 +960,15 @@ const UI = (() => {
       case 'newProduct': if (STYLES[d.form] && d.form !== 'fermented') toast(`🍵 ${T('newTea', esc(G.productShort(G.key(d.pid, d.form), L())))}`, 'gold'); break;
       case 'goal': toast(`📌 ${T('goalDone')}`, 'gold'); break;
       case 'served':
-        if (d.auto) { toast(`🧑‍🎓 ${d.g.av} ${T('apprenticeServed', esc(d.g.name))} ${hearts(d.r.hearts)} +${d.r.pay + d.r.tip}🪙`); Sound.play('coin'); }
+        if (d.auto) { toast(`🧑‍🎓 ${d.g.av} ${T('apprenticeServed', esc(d.g.name))} ${hearts(d.r.hearts)} +${d.r.total}🪙`); Sound.play('coin'); }
         if (d.blue) toast(`💜 ${T('colorMagic')}`, 'gold');
         break;
       case 'upgrade': case 'decor': Sound.play('discover'); break;
+      case 'prepaid': Sound.play('coin'); floater(`+${d.amount} 🪙`); break;
+      case 'order': Sound.play('pop'); toast(`📋 ${d.av} ${T('newOrder', esc(d.name))}`); break;
+      case 'delivered': Sound.play('coin'); floater(`+${d.reward} 🪙`); toast(`📦 ${d.av} ${T('orderDone', esc(d.name), d.reward)}`, 'gold'); break;
+      case 'sentAway': if (d.angry) { Sound.play('sad'); toast(`😠 ${d.g.av} ${esc(rndLine(SENDAWAY.angry))}${d.lost ? ' (−' + Math.round(d.lost) + ' ' + T('repShort') + ')' : ''}`, 'sad'); }
+        else toast(`👋 ${d.g.av} ${esc(rndLine(SENDAWAY.calm))}`); break;
       case 'quiet': return;
     }
     schedule();
@@ -732,6 +979,8 @@ const UI = (() => {
       <p>${esc(L() === 'de' ? r.dd : r.ed)}</p><p class="gold">+${bonus} 🪙</p>
       <button class="btn big" data-act="modal-close">${T('wonderful')}</button></div>`);
   }
+
+  const rndLine = o => { const a = o[L()]; return a[Math.floor(Math.random() * a.length)]; };
 
   /* ================= Actions ================= */
   function doServe() {
@@ -749,7 +998,7 @@ const UI = (() => {
       if (r) {
         st.lastServe = { g: gcopy, r };
         Sound.play('hearts', r.hearts); setTimeout(() => Sound.play('coin'), 350);
-        floater(`+${r.pay + r.tip} 🪙`);
+        floater(`+${r.total} 🪙`);
         st.selGuest = null;
         if (!S.tins.find(t => t.id === tid)) st.selTin = null;
         st.honey = false; st.lemon = false;
@@ -769,6 +1018,22 @@ const UI = (() => {
     'modal-close': () => closeModal(),
     'guest-go': a => { tab = 'shop'; st.selGuest = +a; },
     'guest-sel': a => { st.selGuest = +a; st.lastServe = null; },
+    prepay: (a, b, ev) => {
+      ev.stopPropagation();
+      const r = G.askPrepay(+a);
+      if (!r) return;
+      const P = G.persOf(r.g);
+      if (r.ok) st.guestMsg = { id: r.g.id, text: (P.yes || P.good)[L()][0] + ' (+' + r.amount + ' 🪙, −1 ❤️)' };
+      else { st.guestMsg = { id: r.g.id, text: r.g.grudge ? SENDAWAY.grudge[L()][0] : (P.no || P.bad)[L()][0], cls: 'no' }; Sound.play('error'); }
+    },
+    'send-away': (a, b, ev) => {
+      ev.stopPropagation();
+      const g = G.S.guests.find(x => x.id === +a);
+      if (g && g.prepaid && !confirm(T('confirmSendAngry'))) return;
+      G.sendAway(+a); st.guestMsg = null;
+    },
+    'lex-fx': (a, b, ev) => { ev.stopPropagation(); closeModal(); tab = 'lexicon'; st.lexMode = 'fx'; st.lexFx = a; window.scrollTo({ top: 0 }); },
+    'lex-plant': (a, b, ev) => { ev.stopPropagation(); closeModal(); tab = 'lexicon'; st.lexMode = 'plant'; st.lexPlant = a; window.scrollTo({ top: 0 }); },
     'tin-sel': a => { st.selTin = a; },
     'tin-discard': (a, b, ev) => { ev.stopPropagation(); if (confirm(T('confirmDiscard'))) G.discardTin(a); },
     honey: () => { if (G.S.honey > 0) st.honey = !st.honey; else toast(T('buyInUpgrades')); },
@@ -814,10 +1079,36 @@ const UI = (() => {
     'board-rm': (a, b, ev) => { ev.stopPropagation(); G.toggleBoard(a); Sound.play('click'); if ($('#modal').classList.contains('open')) closeModal(); },
     'seed-buy': (a, b, ev) => { ev.stopPropagation(); if (!G.buySeed(a)) Sound.play('error'); else if ($('#modal').classList.contains('open')) plantInfo(a); },
     'book-tab': a => { st.bookTab = a; },
+    'rec-filter': a => { st.recF = a; },
+    'recipe-hint': a => { if (!G.buyHint(a)) Sound.play('error'); },
+    'recipe-load': a => loadRecipe(a),
+    'lex-mode': a => { st.lexMode = a; },
+    'lex-scope': a => { st.lexScope = a; },
+    'blend-filter': a => { st.blendF = a; },
+    'order-deliver': a => { if (!G.deliverOrder(+a)) Sound.play('error'); },
+    'order-decline': a => { if (confirm(T('confirmDecline'))) G.declineOrder(+a); },
     'upg-buy': a => { if (!G.buyUpgrade(a)) Sound.play('error'); },
     'decor-buy': a => { if (!G.buyDecor(a)) Sound.play('error'); },
     reset: () => { if (confirm(T('confirmReset'))) { G.reset(); st.blend = []; st.selInv = null; tab = 'shop'; introModal(); } },
   };
+
+  /* Rezept auf den Mischtisch legen – passende Ware aus dem Vorrat suchen */
+  function loadRecipe(rid) {
+    const S = G.S, r = RECIPES.find(x => x.id === rid);
+    if (r.c.length > G.upg('blend')) { toast(T('tableTooSmall', r.c.length)); Sound.play('error'); return; }
+    const comps = [], missing = [];
+    r.c.map(G.parseSpec).forEach(sp => {
+      const cands = Object.keys(S.inv).filter(k => S.board.includes(G.split(k)[0]) && G.specMatches(sp, ...G.split(k)));
+      const pref = ['cut', 'dried', 'extract', 'fresh'];
+      cands.sort((a, b) => (S.inv[b].n >= sp.parts) - (S.inv[a].n >= sp.parts) || pref.indexOf(G.split(a)[1]) - pref.indexOf(G.split(b)[1]));
+      const k = cands[0];
+      if (k && S.inv[k].n >= sp.parts) comps.push({ k, parts: sp.parts });
+      else missing.push(sp.parts + '× ' + specName(sp) + ' (' + specFormLabel(sp) + ')');
+    });
+    st.blend = comps; tab = 'blend'; window.scrollTo({ top: 0 });
+    if (missing.length) { toast(`🧺 ${T('missing')}: ${esc(missing.join(', '))}`); Sound.play('error'); }
+    else Sound.play('click');
+  }
 
   function helpModal() {
     modal(`<h2>🫖 ${T('howTo')}</h2><div class="help">${T('helpText')}</div><p class="disclaimer">${T('disclaimer')}</p>`, 'wide');
@@ -838,11 +1129,16 @@ const UI = (() => {
     });
     document.addEventListener('input', e => {
       if (e.target.id === 'dq') { st.drawerQ = e.target.value; $('#dlist').innerHTML = drawerList(); }
+      const sq = { invq: 'invQ', blendq: 'blendQ', recq: 'recQ' }[e.target.id];
+      if (sq) { st[sq] = e.target.value; schedule(); }
       if (e.target.dataset.chg === 'vol') Sound.set('vol', +e.target.value);
     });
     document.addEventListener('change', e => {
       const c = e.target.dataset.chg;
       if (c === 'blendfx') { st.blendFx = e.target.value || null; schedule(); }
+      if (c === 'invfx') { st.invFx = e.target.value || null; schedule(); }
+      if (c === 'recfx') { st.recFx = e.target.value || null; schedule(); }
+      if (c === 'lexplant') { st.lexPlant = e.target.value; schedule(); }
       if (c === 'drawerfx') { st.drawerFx = e.target.value; schedule(); }
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });

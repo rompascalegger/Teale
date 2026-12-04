@@ -219,7 +219,7 @@ h2 small, h3 small { font-family: var(--sans); font-size: .75rem; color: var(--i
 main { max-width: 1200px; margin: .8rem auto 0; padding: 0 .2rem; }
 .cols { display: grid; gap: .8rem; grid-template-columns: 1fr 1fr; align-items: start; }
 .cols.garden { grid-template-columns: 1.6fr 1fr; }
-.cols.workshop { grid-template-columns: minmax(220px, 1fr) minmax(260px, 1.15fr) minmax(300px, 1.3fr); }
+.cols.workshop { grid-template-columns: minmax(290px, 1.25fr) minmax(250px, 1fr) minmax(290px, 1.2fr); }
 .cols.blend { grid-template-columns: 1.3fr 1fr; }
 .cols.upgrades { grid-template-columns: repeat(3, 1fr); }
 .panel {
@@ -367,7 +367,7 @@ h2 .selbox { font-size: .78rem; margin-left: auto; }
 .pick.dis { opacity: .45; cursor: not-allowed; }
 
 /* ---------------- Workshop ---------------- */
-.invlist { max-height: 620px; overflow: auto; }
+.invlist { max-height: 620px; overflow-y: auto; overflow-x: hidden; }
 .irow { display: flex; align-items: center; gap: .45rem; padding: .35rem .4rem; border-radius: 9px; cursor: pointer; border: 1.5px solid transparent; }
 .irow:hover { background: #fff4dc; }
 .irow.sel { background: #eaf4dc; border-color: var(--green2); }
@@ -594,4 +594,96 @@ h2 .selbox { font-size: .78rem; margin-left: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
+
+/* ---------------- Gäste mit Persönlichkeit / personalities ---------------- */
+.pers { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; margin: .15rem 0 .25rem; }
+.ptag { font-size: .7rem; font-weight: 800; padding: .08rem .45rem; border-radius: 999px; background: #efe0f4; color: #6a3a7a; white-space: nowrap; }
+.ptag.reg { background: #fff0c0; color: #8a6a10; }
+.ptag.angry { background: #f6d0d0; color: #9a2a2a; }
+.pdesc { color: var(--ink2); font-size: .72rem; width: 100%; }
+.greet { font-size: .82rem; color: var(--ink2); font-style: italic; }
+.guest.grudge { border-color: #e0a0a0; }
+.gbtns { display: flex; gap: .3rem; flex-wrap: wrap; margin-top: .45rem; }
+.bubble { margin-top: .4rem; padding: .35rem .6rem; border-radius: 10px; background: #eef6e4; font-family: var(--serif); font-style: italic; font-size: .85rem; }
+.bubble.no { background: #f8e4e0; }
+.prepaid { margin-top: .4rem; font-size: .78rem; font-weight: 700; color: #8a6a10; }
+.fx.link { cursor: pointer; }
+.fx.link:hover { filter: brightness(.95); text-decoration: underline; }
+.gift { font-size: .82rem; margin-top: .25rem; display: flex; align-items: center; gap: .25rem; }
+h2.mt { margin-top: 1.1rem; }
+
+/* ---------------- Aufträge / orders ---------------- */
+.order .ohead { display: flex; align-items: center; gap: .5rem; }
+.order .ohead > div { flex: 1; }
+.gav.small { font-size: 1.7rem; }
+.oitems { list-style: none; padding: 0; margin: .4rem 0 0; display: flex; flex-direction: column; gap: .25rem; font-size: .84rem; }
+.oitems li { display: flex; align-items: center; gap: .3rem; flex-wrap: wrap; }
+.have { font-size: .72rem; font-weight: 800; padding: .05rem .35rem; border-radius: 6px; background: #f0e0d0; color: #9a5a3a; }
+.have.ok { background: #d8ecd0; color: #3a6a2a; }
+.path { display: block; width: 100%; font-size: .7rem; color: var(--ink2); }
+.order.ready { border-color: var(--green2); background: #f4fbe8; }
+
+/* ---------------- Vorrat nach Zutat / stock by ingredient ---------------- */
+.invf { flex-direction: column; align-items: stretch; }
+.invf .chips { display: flex; gap: .3rem; flex-wrap: wrap; }
+.invf .search { min-width: 0; }
+.invlegend { font-size: .7rem; color: var(--ink2); margin-bottom: .4rem; }
+.igroup { border-bottom: 1px dashed var(--line); padding: .25rem 0 .35rem; }
+.ghead { display: flex; align-items: center; gap: .4rem; cursor: pointer; padding: .15rem .2rem; }
+.ghead > div { flex: 1; min-width: 0; line-height: 1.1; }
+.ghead .latin { display: block; font-size: .68rem; }
+.ghead.small { cursor: default; font-size: .82rem; margin: .4rem 0 .2rem; }
+.igroup .irow { padding-left: 1.6rem; flex-wrap: wrap; row-gap: .1rem; }
+.irow .form { flex: 1; text-align: left; justify-self: start; width: fit-content; flex: 0 0 auto; }
+.irow .cnt { margin-left: auto; }
+.next { font-size: .72rem; color: #8a6a3a; white-space: nowrap; }
+.next.done { color: #3a7a2a; font-weight: 800; }
+.inglist { max-height: 640px; overflow: auto; }
+.inglist .ings { max-height: none; overflow: visible; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.recipehit.near { background: #eef0fa; color: #3a4a7a; }
+.prep { font-size: .8rem; color: #5a4a2a; background: #fff6dc; border-radius: 8px; padding: .4rem .55rem; margin-top: .45rem; line-height: 1.4; }
+
+/* ---------------- Rezeptbuch / recipe book ---------------- */
+.recipes { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.recipe .rdesc { margin: 0 0 .35rem; }
+.rfor { font-size: .8rem; display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .25rem; }
+.rhelps { font-size: .76rem; color: var(--ink2); margin-top: .2rem; }
+ol.rcs { list-style: none; padding: 0; margin: .5rem 0 0; display: flex; flex-direction: column; gap: .3rem; }
+ol.rcs .rc { display: flex; align-items: center; gap: .35rem; border-radius: 10px; padding: .25rem .4rem; background: #fff; }
+ol.rcs .rc > span:not(.have) { flex: 1; min-width: 0; font-size: .82rem; }
+ol.rcs .pt { font-size: .9rem; color: var(--green); }
+ol.rcs .rc .have { background: #d8ecd0; color: #3a6a2a; }
+ol.rcs .rc.unknown { color: #a09070; }
+.rbtns { display: flex; gap: .35rem; flex-wrap: wrap; margin-top: .5rem; }
+
+/* ---------------- Lexikon ---------------- */
+.filters .sep { width: 1px; height: 22px; background: var(--line); margin: 0 .2rem; }
+.fxpick { display: flex; flex-wrap: wrap; gap: .25rem; margin-bottom: .7rem; }
+.fx.pick { cursor: pointer; font-family: inherit; font-size: .8rem; padding: .25rem .55rem; }
+.fx.pick.on { background: var(--c); color: #fff; border-color: var(--c); box-shadow: 0 2px 0 rgba(0, 0, 0, .2); }
+.lexhead { background: color-mix(in srgb, var(--c, #8a6a4a) 10%, #fffaf0); border: 1.5px solid color-mix(in srgb, var(--c, #8a6a4a) 40%, white); border-radius: 12px; padding: .6rem .8rem; margin-bottom: .6rem; display: flex; flex-direction: column; gap: .3rem; }
+.lexhead h3 { margin: 0; }
+.lexhead .hint { margin: 0; }
+.lexrows { display: flex; flex-direction: column; }
+.lexrow { display: grid; grid-template-columns: 220px 1fr auto; gap: .6rem; align-items: center; padding: .45rem .2rem; border-bottom: 1px dashed var(--line); }
+.lexrow.unowned .lexplant { opacity: .7; }
+.lexplant { display: flex; align-items: center; gap: .45rem; cursor: pointer; font-size: .86rem; line-height: 1.2; }
+.lexplant:hover b { text-decoration: underline; }
+.lexpills { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; }
+.lpill { font-size: .74rem; padding: .12rem .45rem; border-radius: 999px; background: #f3e8d2; border: 1.5px dashed transparent; white-space: nowrap; cursor: help; }
+.lpill.made { border: 1.5px solid #7ab060; }
+.lpill.best { background: #fff0b0; font-weight: 800; }
+.lexbest { width: 100%; font-size: .72rem; color: var(--ink2); }
+.lexstat { justify-self: end; }
+.selbox.wide { width: 100%; max-width: 480px; }
+.lextable { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.lextable th { text-align: left; font-size: .72rem; color: var(--ink2); padding: .3rem; border-bottom: 2px solid var(--line); }
+.lextable td { padding: .4rem .3rem; border-bottom: 1px dashed var(--line); vertical-align: middle; }
+.lextable tr.made td:first-child { box-shadow: inset 3px 0 0 #7ab060; }
+.made-tag { color: #3a7a2a; font-weight: 800; }
+@media (max-width: 720px) {
+  .lexrow { grid-template-columns: 1fr auto; }
+  .lexpills { grid-column: 1 / -1; }
+  .lextable th:nth-child(4), .lextable td:nth-child(4) { display: none; }
 }

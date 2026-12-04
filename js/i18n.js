@@ -75,8 +75,8 @@ const I18N = (() => {
       fireOut: 'Feuer aus – Holz nachlegen!', addLog: 'Holz nachlegen', chop: 'Holz hacken', alcohol: 'Weingeist',
       stock: 'Vorrat', emptyStock: 'Leer. Ernte im Garten oder kaufe beim Kräuterhändler.', process: 'Verarbeiten',
       allEffects: 'Alle Wirkungen', ingredient: 'Zutat', unknownBlend: 'Diese Mischung kennst du noch nicht … abfüllen und entdecken!',
-      caffeine: 'Koffein', caffeineFree: 'koffeinfrei', portions: '{0} Tassen', ingredients: 'Zutaten',
-      blendHint: 'Antippen zum Hinzufügen. Mehrere Zutaten verstärken sich gegenseitig (+22 % je weitere). Nur Pflanzen vom aktiven Brett.',
+      caffeine: 'Koffein', caffeineFree: 'koffeinfrei', portions: '1 Dose · {0} Ladungen', ingredients: 'Zutaten',
+      blendHint: 'Antippen zum Hinzufügen, Anteile mit −/＋. Mehrere Zutaten verstärken sich (+22 % je weitere). Jede Herstellung füllt eine Teedose mit 10 Ladungen – eine Ladung pro Gast.',
       noIngredients: 'Nichts Passendes im Vorrat. Ernte, trockne und verarbeite zuerst etwas.',
       blendEmpty: 'Wähle Zutaten – hier siehst du Wirkung, Geschmack und Brühtemperatur.',
       mixTable: 'Mischtisch', fillTin: 'In Dose abfüllen', clear: 'Leeren', shelfFull: 'Das Dosenregal ist voll. Leere oder wirf eine Dose weg oder baue das Regal aus.',
@@ -124,6 +124,9 @@ const I18N = (() => {
         <li><b>🥣 Mischtisch:</b> Kombiniere bis zu 3–5 Zutaten zu einer Teedose. Achte auf Wirkungen, Geschmack und Koffein. Klassische Rezepte schalten sich beim Abfüllen frei.</li>
         <li><b>🫖 Laden:</b> Gäste kommen mit Beschwerden („Meine Nase läuft!“). Wähle einen Gast, dann eine Dose – der Balken zeigt, wie gut sie passt. Honig und Zitrone runden ab. Erfüllte Geschmackswünsche bringen Trinkgeld.</li>
         <li><b>🗄️ Brett & Schublade:</b> In der Schublade liegen <i>alle</i> Pflanzen mit lateinischem Namen und genauer Beschreibung. Kaufe Saatgut und stelle bis zu 25 auf dein aktives Brett.</li>
+        <li><b>🧑 Gäste:</b> Jeder Gast hat eine Persönlichkeit (Griesgram, Feine Herrschaft, Kräuterhexe …). Zufriedene Gäste zahlen deutlich mehr und bringen manchmal Geschenke. Knapp bei Kasse? Bitte um <i>Vorauszahlung</i> – das kostet am Ende ein Herz. Du kannst Gäste auch <i>wegschicken</i>; nach einer Vorauszahlung werden sie dabei sehr sauer. Stammgäste zahlen mit jedem Besuch mehr.</li>
+        <li><b>📋 Aufträge:</b> Kunden bestellen Ware wie „5× Salbei, getrocknet“ oder Ladungen eines Rezepts. Ohne Frist – liefern, wenn du so weit bist.</li>
+        <li><b>🔍 Lexikon:</b> Suche nach Verwendungszweck (z. B. „Abwehr“) und sieh, welche Pflanze in welcher Verarbeitung am stärksten wirkt.</li>
         <li><b>🛠️ Ausbau:</b> Mehr Beete, Gestelle, Ofenbleche, Helfer und gemütliche Einrichtung. Mit dem Lehrling läuft der Laden sogar, während du weg bist.</li>
       </ol>`,
       letter: `<p class="date">Am Kachelofen, an einem Regentag</p>
@@ -134,6 +137,38 @@ const I18N = (() => {
         <p class="sign">Deine Großtante Erika 🌿</p>`,
       openShop: 'Laden öffnen', welcomeBack: 'Willkommen zurück!', awayFor: 'Du warst {0} h {1} min weg. Währenddessen:',
       awayHarvest: '{0} Bündel geerntet', awayProcessed: '{0} Bündel verarbeitet', awayServed: '{0} Gäste vom Lehrling bedient',
+      'tab.lexicon': 'Lexikon', lexicon: 'Wirkungs-Lexikon', 'lex.fx': '🎯 Nach Verwendungszweck', 'lex.plant': '🌿 Nach Pflanze',
+      lexExplain: 'Jede Pflanze mit allen Verarbeitungsformen und ihrer Stärke für diese Wirkung (1 = schwach, 3 = stark). ★ = beste Form für Tee (Tinkturen sind immer doppelt so stark), grün umrandet = schon selbst hergestellt. Fahre über eine Form für den Herstellungsweg.',
+      lexPlantExplain: 'So verändert die Verarbeitung die Wirkung dieser Pflanze. Werte gelten für volle Qualität; in Mischungen teilen sich die Anteile auf.',
+      neededBy: 'Gefragt bei', strongest: 'Am stärksten', bestForTea: 'Bester Tee', tinctureBoost: 'als Tinktur doppelt so stark', vsFresh: 'ggü. frisch', inLexicon: 'Im Lexikon', openLexicon: 'Im Lexikon nachschlagen',
+      'path.fresh': 'Ernte oder Händler', 'path.dried': 'Trockengestell oder Ofen', 'path.cut': 'trocknen, dann im Mörser zerkleinern',
+      'path.extract': 'trocknen, in Weingeist ansetzen', 'path.roasted': 'trocknen, dann im Ofen rösten', 'path.workshop': 'frisch in die Teewerkstatt',
+      'path.white': 'frisch aufs Trockengestell', 'path.matcha': 'grünen Tee im Mörser mahlen', 'path.smoked': 'Schwarztee im Ofen rösten',
+      'next.done': 'mischfertig', byIngredient: 'nach Zutat sortiert', searchIng: 'Zutat suchen …',
+      invLegend: 'zeigt, wo es weitergehen kann · ✓ = mischfertig', price: 'Preis', thanksBonus: 'Dankeschön', minusPrepaid: 'Vorauszahlung',
+      gift: 'Geschenk', reconciled: 'Versöhnt! Der Groll ist vergessen.', regular: 'Stammgast · {0}. Besuch', grudge: 'nachtragend',
+      askPrepay: 'Vorauszahlung', prepayHint: 'Der Gast zahlt einen Teil sofort – du hast Geld für Kräuter, aber am Ende gibt es ein Herz weniger.',
+      prepaidInfo: '{0} Taler vorausbezahlt · −1 ❤️ beim Servieren', sendAway: 'Wegschicken',
+      sendAwayHint: 'Der Gast geht freundlich und kommt ein andermal wieder.', sendAwayAngry: 'Achtung: Er hat schon bezahlt – er wird sehr sauer!',
+      confirmSendAngry: 'Dieser Gast hat schon vorausbezahlt. Wegschicken macht ihn sehr sauer (Ruf sinkt, er bleibt nachtragend). Trotzdem wegschicken?',
+      repShort: 'Ruf', orders: 'Aufträge', ordersHint: 'Bestellungen zum Abholen – ohne Frist. Liefere die Ware aus deinem Vorrat.',
+      noOrders: 'Noch keine Aufträge. Alle paar Minuten bestellt jemand etwas.', deliver: 'Liefern', decline: 'Ablehnen',
+      confirmDecline: 'Diesen Auftrag ablehnen?', loadsOf: 'Ladungen', newOrder: '{0} hat einen Auftrag hinterlassen.', orderDone: '{0} bedankt sich: +{1} Taler',
+      'book.guests': 'Stammgäste', regularsExplain: 'Wer wiederkommt, zahlt mehr (+5 % je Besuch, bis +50 %). Wer verärgert wurde, zahlt weniger, bis du ihn mit drei Herzen versöhnst.',
+      noRegulars: 'Noch keine Stammgäste.', personalities: 'Persönlichkeiten', visits: '{0} Besuche',
+      noPrepay: 'zahlt nie im Voraus', smallPrepay: 'zahlt widerwillig etwas voraus', yesPrepay: 'zahlt gern voraus',
+      's.regulars': 'Stammgäste', 's.prepaid': 'Vorauszahlungen', 's.angry': 'Verärgerte Gäste',
+      'rf.all': 'Alle', 'rf.known': 'Entdeckt', 'rf.open': 'Offen', searchRecipe: 'Rezept oder Zutat …',
+      recipeExplain: 'Jedes Rezept verlangt bestimmte Zutaten in einer bestimmten Verarbeitung und im richtigen Verhältnis (z. B. 3 : 1). Unbekannte Rezepte verraten eine Zutat – weitere gibt es als Tipp.',
+      nIngredients: '{0} Zutaten', unknownIngredient: 'unbekannte Zutat', goodFor: 'Wirkt', inStock: 'genug im Vorrat',
+      remix: 'Nachmischen', tryIt: 'Ausprobieren', buyHint: 'Tipp', missing: 'Es fehlt', tableTooSmall: 'Der Mischtisch braucht {0} Plätze – baue ihn aus.',
+      prep: 'Zubereitung', 'prep.infuse': 'aufgießen und zugedeckt ziehen lassen', 'prep.gongfu': 'Gongfu: mehrmals kurz aufgießen, erster Aufguss nur zum Wecken',
+      'prep.whisk': 'mit wenig Wasser schaumig schlagen', 'prep.decoct': 'kalt ansetzen, aufkochen und leise köcheln', 'prep.gourd': 'in der Kalebasse, mit Bombilla, immer wieder nachgießen',
+      'prep.sweat': 'sehr heiß trinken, danach warm zudecken und schwitzen', 'prep.cold': 'Kaltauszug: in kaltem Wasser ziehen lassen, dann nur anwärmen',
+      'prep.gargle': 'aufgießen, lauwarm gurgeln, dann trinken', 'prep.steam': 'aufgießen; den Dampf zuerst unter einem Tuch einatmen',
+      'prep.milk': 'mit Milch und Wasser aufkochen, nach Belieben süßen',
+      nearly: 'Fast! Das ähnelt {0}.', aRecipe: 'einem Rezept', nearForm: 'Andere Verarbeitung nötig: {0}.', nearRatio: 'Das Verhältnis stimmt noch nicht ({0}).',
+      teaPlant: 'Tee', anyForm: 'beliebig verarbeitet',
       awayNote: 'Gäste kommen nur, wenn ein Lehrling im Laden ist (Ausbau → Helfer).',
     },
     en: {
@@ -198,8 +233,8 @@ const I18N = (() => {
       fireOut: 'Fire out – add a log!', addLog: 'Add a log', chop: 'Chop wood', alcohol: 'Spirit',
       stock: 'Stock', emptyStock: 'Empty. Harvest in the garden or buy from the herb merchant.', process: 'Process',
       allEffects: 'All effects', ingredient: 'Ingredient', unknownBlend: 'You don\'t know this blend yet … fill it and find out!',
-      caffeine: 'Caffeine', caffeineFree: 'caffeine-free', portions: '{0} cups', ingredients: 'Ingredients',
-      blendHint: 'Tap to add. Several ingredients boost each other (+22 % per extra one). Only plants on the active board.',
+      caffeine: 'Caffeine', caffeineFree: 'caffeine-free', portions: '1 tin · {0} servings', ingredients: 'Ingredients',
+      blendHint: 'Tap to add, set parts with −/＋. Several ingredients boost each other (+22 % per extra one). Each batch fills one tea tin with 10 servings – one serving per guest.',
       noIngredients: 'Nothing suitable in stock. Harvest, dry and process something first.',
       blendEmpty: 'Pick ingredients – you\'ll see effects, taste and brewing temperature here.',
       mixTable: 'Blending table', fillTin: 'Fill a tin', clear: 'Clear', shelfFull: 'The tin shelf is full. Use up or throw away a tin, or expand the shelf.',
@@ -247,6 +282,9 @@ const I18N = (() => {
         <li><b>🥣 Blending:</b> Combine 3–5 ingredients into a tea tin. Mind effects, taste and caffeine. Classic recipes unlock when you fill them.</li>
         <li><b>🫖 Shop:</b> Guests come in with complaints ("My nose is running!"). Pick a guest, then a tin – the bar shows how well it fits. Honey and lemon round it off. Matching a taste wish earns tips.</li>
         <li><b>🗄️ Board & Drawer:</b> The drawer holds <i>every</i> plant with its Latin name and a detailed description. Buy seeds and put up to 25 on your active board.</li>
+        <li><b>🧑 Guests:</b> Every guest has a personality (Grump, Posh patron, Hedge witch …). Happy guests pay much more and sometimes bring gifts. Short on cash? Ask for an <i>advance</i> – it costs one heart at the end. You can also <i>send guests away</i>; after an advance they get very angry. Regulars pay more with every visit.</li>
+        <li><b>📋 Orders:</b> Customers order goods such as "5× sage, dried" or servings of a recipe. No deadline – deliver when you're ready.</li>
+        <li><b>🔍 Lexicon:</b> Search by purpose (e.g. "Immunity") and see which plant in which processing form works best.</li>
         <li><b>🛠️ Upgrades:</b> More beds, racks, stove trays, helpers and cosy furnishings. With an apprentice the shop keeps running while you're away.</li>
       </ol>`,
       letter: `<p class="date">By the tiled stove, on a rainy day</p>
@@ -257,6 +295,38 @@ const I18N = (() => {
         <p class="sign">Your great-aunt Erika 🌿</p>`,
       openShop: 'Open the shop', welcomeBack: 'Welcome back!', awayFor: 'You were away for {0} h {1} min. Meanwhile:',
       awayHarvest: '{0} bundles harvested', awayProcessed: '{0} bundles processed', awayServed: '{0} guests served by the apprentice',
+      'tab.lexicon': 'Lexicon', lexicon: 'Effect lexicon', 'lex.fx': '🎯 By purpose', 'lex.plant': '🌿 By plant',
+      lexExplain: 'Every plant in every processing form and its strength for this effect (1 = weak, 3 = strong). ★ = best form for tea (tinctures are always twice as strong), green outline = already made by you. Hover a form to see how it is made.',
+      lexPlantExplain: 'How processing changes this plant\'s effects. Values are at full quality; in blends the parts are shared out.',
+      neededBy: 'Needed for', strongest: 'Strongest', bestForTea: 'Best for tea', tinctureBoost: 'twice as strong as a tincture', vsFresh: 'vs fresh', inLexicon: 'In the lexicon', openLexicon: 'Look up in the lexicon',
+      'path.fresh': 'harvest or merchant', 'path.dried': 'drying rack or stove', 'path.cut': 'dry, then grind in the mortar',
+      'path.extract': 'dry, then steep in spirit', 'path.roasted': 'dry, then roast in the stove', 'path.workshop': 'fresh into the tea workshop',
+      'path.white': 'fresh onto the drying rack', 'path.matcha': 'grind green tea in the mortar', 'path.smoked': 'roast black tea in the stove',
+      'next.done': 'ready to blend', byIngredient: 'sorted by ingredient', searchIng: 'Search ingredient …',
+      invLegend: 'shows where it can go next · ✓ = ready to blend', price: 'price', thanksBonus: 'thank-you', minusPrepaid: 'advance',
+      gift: 'Gift', reconciled: 'Reconciled! The grudge is forgotten.', regular: 'Regular · visit {0}', grudge: 'holds a grudge',
+      askPrepay: 'Advance', prepayHint: 'The guest pays part up front – you get money for herbs, but one heart less at the end.',
+      prepaidInfo: '{0} coins paid up front · −1 ❤️ when served', sendAway: 'Send away',
+      sendAwayHint: 'The guest leaves kindly and will come back another time.', sendAwayAngry: 'Careful: they already paid – they will be furious!',
+      confirmSendAngry: 'This guest has already paid in advance. Sending them away makes them furious (reputation drops, they hold a grudge). Send them away anyway?',
+      repShort: 'rep.', orders: 'Orders', ordersHint: 'Orders to collect – no deadline. Deliver the goods from your stock.',
+      noOrders: 'No orders yet. Every few minutes someone orders something.', deliver: 'Deliver', decline: 'Decline',
+      confirmDecline: 'Decline this order?', loadsOf: 'servings of', newOrder: '{0} left an order.', orderDone: '{0} says thank you: +{1} coins',
+      'book.guests': 'Regulars', regularsExplain: 'Returning guests pay more (+5 % per visit, up to +50 %). Anyone you upset pays less until you win them back with three hearts.',
+      noRegulars: 'No regulars yet.', personalities: 'Personalities', visits: '{0} visits',
+      noPrepay: 'never pays in advance', smallPrepay: 'grudgingly pays a little up front', yesPrepay: 'happily pays up front',
+      's.regulars': 'Regulars', 's.prepaid': 'Advances', 's.angry': 'Upset guests',
+      'rf.all': 'All', 'rf.known': 'Discovered', 'rf.open': 'Open', searchRecipe: 'Recipe or ingredient …',
+      recipeExplain: 'Every recipe needs specific ingredients in a specific processing form and the right ratio (e.g. 3 : 1). Unknown recipes reveal one ingredient – buy hints for more.',
+      nIngredients: '{0} ingredients', unknownIngredient: 'unknown ingredient', goodFor: 'Effect', inStock: 'enough in stock',
+      remix: 'Blend again', tryIt: 'Try it', buyHint: 'Hint', missing: 'Missing', tableTooSmall: 'The blending table needs {0} slots – upgrade it.',
+      prep: 'Preparation', 'prep.infuse': 'pour over and steep covered', 'prep.gongfu': 'gongfu: many short infusions, the first one just wakes the leaves',
+      'prep.whisk': 'whisk to a froth with a little water', 'prep.decoct': 'start cold, bring to the boil and simmer gently', 'prep.gourd': 'in the gourd with a bombilla, topping up again and again',
+      'prep.sweat': 'drink very hot, then tuck in warmly and sweat', 'prep.cold': 'cold infusion: steep in cold water, then only warm it',
+      'prep.gargle': 'pour over, gargle lukewarm, then drink', 'prep.steam': 'pour over; first breathe the steam under a towel',
+      'prep.milk': 'simmer with milk and water, sweeten to taste',
+      nearly: 'Close! This resembles {0}.', aRecipe: 'a recipe', nearForm: 'Different processing needed: {0}.', nearRatio: 'The ratio isn\'t right yet ({0}).',
+      teaPlant: 'Tea', anyForm: 'any processing',
       awayNote: 'Guests only come while an apprentice minds the shop (Upgrades → Helpers).',
     },
   };

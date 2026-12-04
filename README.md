@@ -13,7 +13,11 @@ Du erbst den kleinen Teeladen deiner Großtante Erika. Draußen regnet es, der K
   - 🪨 **Mörser**: Samen +50 %, Wurzeln/Rinden +40 %; grüner Tee → Matcha
   - ⚗️ **Ansatzgläser**: Tinkturen in Weingeist, doppelt so stark
   - 🍃 **Teewerkstatt**: Welken → Erhitzen → Rollen → Oxidieren: weißer, grüner, Oolong-, Schwarz- und Pu-Erh-Tee; Rooibos & Honigbusch fermentieren
-- 🥣 **Mischtisch** – 3–5 Zutaten pro Dose, Anteile 1–3. Wirkungen addieren sich, Geschmack und Koffein zählen. **57 klassische Rezepte** (Earl Grey, Chai, Genmaicha, Vier-Winde-Tee, Muckefuck …) werden beim Abfüllen entdeckt.
+- 🥣 **Mischtisch** – 3–5 Zutaten pro Dose, Anteile 1–3. Jede Herstellung füllt eine Teedose mit **10 Ladungen** (eine pro Gast). Wirkungen addieren sich, Geschmack und Koffein zählen.
+- 📜 **57 klassische Rezepte** (Earl Grey 3 : 1, Chai, Genmaicha, Vier-Winde-Tee, Muckefuck …) mit genauer Verarbeitungsform je Zutat (z. B. *Fenchel zerkleinert*), Verhältnis und Zubereitung (Temperatur, Ziehzeit, Methode). Unbekannte Rezepte verraten eine Zutat, weitere gibt es als Tipp; knapp verfehlte Mischungen werden erkannt.
+- 🧑 **Gäste mit Persönlichkeit** – Griesgram, Feine Herrschaft, Kräuterhexe, Kleingärtner … mit eigenen Sätzen, Preisen und Geschenken. Zufriedene Gäste zahlen deutlich mehr (Dankeschön-Bonus). Immer nur ein Gast, kein Zeitdruck. **Vorauszahlung** erbitten (kostet am Ende ein Herz) oder **wegschicken** (nach einer Vorauszahlung wird der Gast sehr sauer und nachtragend). Stammgäste zahlen mit jedem Besuch mehr.
+- 📋 **Aufträge** – Kunden bestellen Ware („5× Salbei, getrocknet“) oder Ladungen eines Rezepts, ohne Frist.
+- 🔍 **Lexikon** – nach Verwendungszweck (z. B. *Abwehr*) oder nach Pflanze: welche Pflanze in welcher Verarbeitung wie stark wirkt und wie man diese Form herstellt.
 - 🫖 **Laden** – 24 Beschwerden mit je eigener Wirkungs-Kombination, dazu Geschmackswünsche („…aber bitte ohne Koffein“). Honig und Zitrone runden ab (und färben Schmetterlingserbsen-Tee violett 💜).
 - 🗄️ **Brett & Schublade** – Die Schublade enthält **alle 112 Pflanzen** mit deutschem, englischem und lateinischem Namen, Familie, Pflanzenteil, genauer Beschreibung, Wirkungen, Geschmack, Brühtemperatur, Verarbeitungstipps und Warnhinweisen. Bis zu **25** davon stehen auf dem aktiven Brett.
 - 🛠️ **Ausbau** – mehr Beete, Gestelle, Ofenbleche, Gläser; Helfer (Ofenwächter, Gärtnerin, Trockenhelfer, Lehrling) und gemütliche Einrichtung (Ladenkatze, Ohrensessel, Laterne, Plattenspieler …).

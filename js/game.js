@@ -7,6 +7,7 @@
 
 const SAVE_KEY = 'teale_save_v1';
 const OFFLINE_CAP = 8 * 3600;
+const TINS_PER_BATCH = 10;   // eine Herstellung ergibt immer 10 Teedosen
 
 const Game = (() => {
   let S = null;
@@ -38,8 +39,8 @@ const Game = (() => {
       unlocked: {}, board: START_PLANTS.slice(),
       inv: {}, plots: [], jobs: { rack: [], oven: [], mortar: [], jars: [], workshop: [] },
       tins: [], guests: [], nextGuest: 18, guestSeq: 0,
-      upg: {}, decor: {}, recipes: {}, products: {}, served: {},
-      stats: { served: 0, earned: 0, hearts: 0, processed: 0, harvested: 0, left: 0 },
+      upg: {}, decor: {}, recipes: {}, products: {}, served: {}, regulars: {}, recipeHints: {}, orders: [], nextOrder: 40, orderSeq: 0,
+      stats: { served: 0, earned: 0, hearts: 0, processed: 0, harvested: 0, left: 0, angry: 0, prepaid: 0 },
       goal: 0, intro: false, last: Date.now(), time: 0,
     };
     START_PLANTS.forEach(id => { s.unlocked[id] = true; });
@@ -249,33 +250,65 @@ const Game = (() => {
   }
 
   /* ---------------- Blends ---------------- */
-  function normKey(pid, form) {
-    return ['fresh', 'dried', 'cut', 'extract'].includes(form) ? pid : pid + ':' + form;
+  /* Rezept-Komponente 'pflanze:form*anteile' zerlegen */
+  function parseSpec(spec) {
+    const [main, parts] = spec.split('*');
+    const [plant, form] = main.split(':');
+    return { plant, form: form || null, parts: +(parts || 1) };
   }
-  function compMatches(spec, pid, form) {
-    const nk = normKey(pid, form);
-    if (spec === nk) return true;
-    if (spec.startsWith('tea:') && isCamellia(pid)) return spec.slice(4) === form;
-    return false;
+  function specMatches(sp, pid, form) {
+    if (sp.plant === 'tea') return isCamellia(pid) && form === sp.form;
+    if (sp.plant !== pid) return false;
+    return sp.form ? sp.form === form : ['fresh', 'dried', 'cut', 'extract'].includes(form);
   }
+  const specPlantOk = (sp, pid) => sp.plant === 'tea' ? isCamellia(pid) : sp.plant === pid;
+  /* Zuordnung Mischung ↔ Rezept; test(sp, pid, form) entscheidet, was als passend gilt */
+  function assign(r, comps, test) {
+    const used = new Array(comps.length).fill(false), pairs = [];
+    for (const spec of r.c) {
+      const sp = parseSpec(spec);
+      let found = -1;
+      for (let i = 0; i < comps.length; i++) {
+        if (used[i]) continue;
+        const [pid, form] = split(comps[i].k);
+        if (test(sp, pid, form)) { found = i; break; }
+      }
+      if (found < 0) return null;
+      used[found] = true; pairs.push([sp, comps[found]]);
+    }
+    return pairs;
+  }
+  const ratioOk = pairs => { const k = pairs[0][1].parts / pairs[0][0].parts; return pairs.every(([sp, c]) => c.parts === sp.parts * k); };
   function matchRecipe(comps) {
     for (const r of RECIPES) {
       if (r.c.length !== comps.length) continue;
-      const used = new Array(comps.length).fill(false);
-      let ok = true;
-      for (const spec of r.c) {
-        let found = -1;
-        for (let i = 0; i < comps.length; i++) {
-          if (used[i]) continue;
-          const [pid, form] = split(comps[i].k);
-          if (compMatches(spec, pid, form)) { found = i; break; }
-        }
-        if (found < 0) { ok = false; break; }
-        used[found] = true;
-      }
-      if (ok) return r;
+      const pairs = assign(r, comps, specMatches);
+      if (pairs && ratioOk(pairs)) return r;
     }
     return null;
+  }
+  /* Gleiche Pflanzen wie ein Rezept, aber Verarbeitung oder Anteile stimmen nicht */
+  function nearRecipe(comps) {
+    for (const r of RECIPES) {
+      if (r.c.length !== comps.length) continue;
+      const pairs = assign(r, comps, (sp, pid) => specPlantOk(sp, pid));
+      if (!pairs) continue;
+      const wrongForm = pairs.filter(([sp, c]) => !specMatches(sp, ...split(c.k))).map(([sp]) => sp);
+      return { r, wrongForm, wrongRatio: !wrongForm.length && !ratioOk(pairs) };
+    }
+    return null;
+  }
+
+  /* Rezept-Tipps: Großtantes Notizen verraten weitere Zutaten */
+  const hintsShown = rid => S.recipes[rid] ? 99 : (S.recipeHints[rid] || 1);
+  const hintCost = rid => 6 + 8 * hintsShown(rid);
+  function buyHint(rid) {
+    const r = RECIPES.find(x => x.id === rid);
+    if (!r || hintsShown(rid) >= r.c.length) return false;
+    const c = hintCost(rid);
+    if (S.coins < c) return false;
+    S.coins -= c; S.recipeHints[rid] = hintsShown(rid) + 1;
+    emit('buy'); emit('change'); return true;
   }
 
   /* comps: [{k, parts}] → Vorschau */
@@ -298,7 +331,7 @@ const Game = (() => {
     for (const e in fx) fx[e] = Math.round(fx[e] / tot * syn * 100) / 100;
     const tastes = Object.keys(tw).sort((a, b) => tw[b] - tw[a]).filter((t, i) => i < 2 || tw[t] >= tot * 0.34).slice(0, 4);
     const recipe = matchRecipe(comps);
-    return { fx, tastes, caff, temp, q: q / tot, parts: tot, recipe, portions: tot * 3 };
+    return { fx, tastes, caff, temp, q: q / tot, parts: tot, recipe, portions: TINS_PER_BATCH };
   }
 
   function blendSignature(comps) {
@@ -368,10 +401,68 @@ const Game = (() => {
       wish = rnd(wp).id;
     }
     const qi = Math.floor(Math.random() * ail.de.length);
-    const g = { id: ++S.guestSeq, name: rnd(GUEST_NAMES), av: rnd(GUEST_AVATARS), ail: ail.id, qi, wish };
+    // Stammgast oder neues Gesicht mit eigener Persönlichkeit
+    const regs = Object.values(S.regulars);
+    const reg = regs.length >= 3 && Math.random() < 0.35 ? rnd(regs) : null;
+    let pers, name, av;
+    if (reg) { pers = reg.pers; name = reg.name; av = reg.av; }
+    else { const P = rnd(PERSONALITIES); pers = P.id; name = rnd(GUEST_NAMES); av = rnd(P.av); }
+    const g = { id: ++S.guestSeq, name, av, ail: ail.id, qi, wish, pers, hi: Math.floor(Math.random() * 2),
+                visits: reg ? reg.visits + 1 : 1, grudge: !!(reg && reg.angry), prepaid: 0, asked: false };
     S.guests.push(g);
     emit('guest', g);
     emit('change');
+  }
+
+  function persOf(g) { return PERSONALITIES.find(p => p.id === g.pers) || PERSONALITIES.find(p => p.id === 'chatty'); }
+  function regKey(g) { return g.name + '|' + g.pers; }
+  /* Grundpreis eines Gastes: Beschwerde, Stufe, Persönlichkeit, Treue, Groll */
+  function guestBase(g) {
+    const ail = AILMENTS.find(a => a.id === g.ail);
+    const P = persOf(g);
+    const loyalty = 1 + 0.05 * Math.min(10, (g.visits || 1) - 1);
+    return ail.pay * (1 + S.level * 0.04) * P.pay * loyalty * (g.grudge ? 0.6 : 1);
+  }
+  function prepayAmount(g) {
+    const P = persOf(g);
+    return Math.max(2, Math.round(guestBase(g) * (P.prepay === 'grudging' ? 0.4 : 0.6)));
+  }
+  function askPrepay(gid) {
+    const g = S.guests.find(x => x.id === gid);
+    if (!g || g.asked) return null;
+    g.asked = true;
+    const P = persOf(g);
+    if (P.prepay === 'no' || g.grudge) { emit('change'); return { ok: false, g }; }
+    const amount = prepayAmount(g);
+    g.prepaid = amount; S.coins += amount; S.stats.prepaid += 1;
+    emit('prepaid', { g, amount }); emit('change');
+    return { ok: true, g, amount };
+  }
+  function rememberGuest(g, hearts, angry) {
+    const k = regKey(g);
+    const r = S.regulars[k] || { name: g.name, av: g.av, pers: g.pers, visits: 0, hearts: 0, served: 0, angry: false };
+    r.visits += 1;
+    if (hearts !== null) { r.hearts += hearts; r.served += 1; if (hearts === 3) r.angry = false; }
+    if (angry) r.angry = true;
+    S.regulars[k] = r;
+    const keys = Object.keys(S.regulars);
+    if (keys.length > 40) delete S.regulars[keys[0]];
+  }
+  function sendAway(gid) {
+    const gi = S.guests.findIndex(x => x.id === gid);
+    if (gi < 0) return null;
+    const g = S.guests[gi];
+    S.guests.splice(gi, 1);
+    S.nextGuest = guestInterval();
+    const angry = g.prepaid > 0;
+    let lost = 0;
+    if (angry) {
+      lost = Math.min(S.xp, 6 + S.level * 2);
+      S.xp -= lost; S.stats.angry += 1;
+    }
+    rememberGuest(g, null, angry);
+    emit('sentAway', { g, angry, lost }); emit('change');
+    return { angry, lost };
   }
 
   function evalServe(tin, g, extras) {
@@ -400,15 +491,22 @@ const Game = (() => {
     }
     if (!needs.length && wishOk) score = 1;
     score = clamp(score, 0, 1);
-    const hearts = score >= 0.85 ? 3 : score >= 0.55 ? 2 : score >= 0.25 ? 1 : 0;
-    const recipeMult = tin.recipe ? 1.25 : 1;
-    const pay = Math.max(1, Math.round(ail.pay * (0.3 + score) * recipeMult * Math.sqrt(tin.q) * (1 + S.level * 0.04)));
+    let hearts = score >= 0.85 ? 3 : score >= 0.55 ? 2 : score >= 0.25 ? 1 : 0;
+    const prepaid = g.prepaid || 0;
+    if (prepaid) hearts = Math.max(0, hearts - 1);   // Vorauszahlung kostet ein Herz
+    const P = persOf(g);
+    const base = guestBase(g) * (tin.recipe ? 1.25 : 1) * Math.sqrt(tin.q);
+    let pay = Math.max(1, Math.round(base * (0.3 + score)));
+    if (P.picky && hearts < 3) pay = Math.round(pay * 0.6);
+    // Zufriedene Gäste zahlen deutlich mehr
+    const bonus = hearts === 3 ? Math.round(base * 0.6 * P.happy) : hearts === 2 ? Math.round(base * 0.2) : 0;
     let tip = 0;
-    if (wishOk) tip += Math.round(pay * 0.4);
-    if (hearts === 3) tip += Math.round(pay * 0.1);
+    if (wishOk) tip += Math.round(base * 0.4 * P.tip);
+    if (P.recipeFan && tin.recipe) tip = tip * 2 + Math.round(base * 0.3);
     if (hasDecor('armchair')) tip = Math.round(tip * 1.15);
-    if (hasDecor('cat')) tip += Math.round(pay * 0.1);
-    return { score, hearts, pay, tip, wishOk, caffClash, parts, wish };
+    if (hasDecor('cat')) tip += Math.round(base * 0.1);
+    const total = Math.max(0, pay + bonus + tip - prepaid);
+    return { score, hearts, pay, bonus, tip, prepaid, total, wishOk, caffClash, parts, wish };
   }
 
   function serve(gid, tinId, extras, auto) {
@@ -425,10 +523,25 @@ const Game = (() => {
     if (tin.portions <= 0) S.tins = S.tins.filter(t => t !== tin);
     S.guests.splice(gi, 1);
     S.nextGuest = guestInterval();
-    S.coins += r.pay + r.tip;
-    S.stats.served += 1; S.stats.earned += r.pay + r.tip; S.stats.hearts += r.hearts;
+    S.coins += r.total;
+    S.stats.served += 1; S.stats.earned += r.total; S.stats.hearts += r.hearts;
     S.served[g.ail] = (S.served[g.ail] || 0) + 1;
-    gainXp((r.hearts * 2 + (tin.recipe ? 1 : 0)) * (hasDecor('gramophone') ? 1.2 : 1));
+    const P = persOf(g);
+    gainXp((r.hearts * 2 + (tin.recipe ? 1 : 0)) * (hasDecor('gramophone') ? 1.2 : 1) * (P.xp || 1));
+    // Geschenke zufriedener Gäste
+    let gift = null;
+    if (r.hearts === 3 && P.gift) {
+      if (P.gift === 'honey') { S.honey += 1; gift = { i: '🍯', n: 1 }; }
+      if (P.gift === 'lemon') { S.lemon += 2; gift = { i: '🍋', n: 2 }; }
+      if (P.gift === 'logs') { S.logs += 3; gift = { i: '🪵', n: 3 }; }
+      if (P.gift === 'alcohol') { S.alcohol += 1; gift = { i: '🍶', n: 1 }; }
+      if (P.gift === 'herbs' && S.board.length) {
+        const pid = rnd(S.board); addInv(key(pid, 'fresh'), 3, 1); gift = { pid, n: 3 };
+      }
+    }
+    r.gift = gift;
+    if (g.grudge && r.hearts === 3) r.reconciled = true;
+    rememberGuest(g, r.hearts, false);
     checkGoal('serve');
     emit('served', { g, r, tin, auto, blue: extras && extras.lemon && tin.comps.some(c => c.k.startsWith('schmetterlingserbse')) });
     emit('change');
@@ -445,6 +558,76 @@ const Game = (() => {
     });
     return best ? { tin: best, score: bs } : null;
   }
+
+  /* ---------------- Aufträge / Orders ---------------- */
+  // Kunden bestellen Ware (z. B. 5× Salbei getrocknet) oder Ladungen eines Rezepts – ohne Frist.
+  const FORM_VALUE = { dried: 1.6, cut: 2, roasted: 2.2, extract: 4, fermented: 2.6, white: 3, green: 3, oolong: 3.4, black: 3, puerh: 4, matcha: 4.2, smoked: 3.6 };
+  function orderOptions() {
+    const opts = [];
+    const pool = S.board.length ? S.board : Object.keys(S.unlocked);
+    pool.forEach(pid => {
+      const p = PLANTS[pid];
+      if (isCamellia(pid)) {
+        const styles = ['white'];
+        if (upg('workshop') > 0) styles.push('green', 'black', 'oolong');
+        if (upg('workshop') > 0 && S.level >= 6) styles.push('puerh', 'matcha');
+        styles.forEach(f => opts.push(key(pid, f)));
+        return;
+      }
+      opts.push(key(pid, 'dried'));
+      if (S.level >= 2) opts.push(key(pid, 'cut'));
+      if (p.roast && S.level >= 2) opts.push(key(pid, 'roasted'));
+      if (p.ferm && upg('workshop') > 0) opts.push(key(pid, 'fermented'));
+      if (upg('jars') > 0 && S.level >= 4) opts.push(key(pid, 'extract'));
+    });
+    return opts;
+  }
+  function spawnOrder() {
+    const P = rnd(PERSONALITIES);
+    const o = { id: ++S.orderSeq, name: rnd(GUEST_NAMES), av: rnd(P.av), pers: P.id, items: [], reward: 0, recipe: null };
+    const known = Object.keys(S.recipes);
+    const openRecipes = S.orders.map(x => x.recipe).filter(Boolean);
+    const freeKnown = known.filter(r => !openRecipes.includes(r));
+    if (freeKnown.length && Math.random() < 0.25) {
+      const rid = rnd(freeKnown), n = 2 + Math.floor(Math.random() * 3);
+      o.recipe = rid; o.items.push({ recipe: rid, n });
+      o.reward = Math.round(n * (9 + 3 * RECIPES.find(r => r.id === rid).c.length) * (1 + S.level * 0.05));
+    } else {
+      const taken = S.orders.flatMap(x => x.items.map(i => i.k));
+      const opts = orderOptions().filter(k => !taken.includes(k));
+      if (!opts.length) return;
+      const count = S.level >= 4 && Math.random() < 0.35 ? 2 : 1;
+      for (let i = 0; i < count; i++) {
+        const k = rnd(opts);
+        if (o.items.some(x => x.k === k)) continue;
+        const [pid, form] = split(k);
+        const n = form === 'extract' ? 1 + Math.floor(Math.random() * 2) : 2 + Math.floor(Math.random() * 5);
+        o.items.push({ k, n });
+        o.reward += n * TIER_PRICE[PLANTS[pid].tier] * (PLANTS[pid].exotic ? 1.6 : 1) * (FORM_VALUE[form] || 1.5) * 1.5;
+      }
+      o.reward = Math.round(o.reward * P.pay + 4);
+    }
+    o.xp = 2 + o.items.length * 2;
+    S.orders.push(o);
+    emit('order', o); emit('change');
+  }
+  function tinForRecipe(rid, n) { return S.tins.find(t => t.recipe === rid && t.portions >= n); }
+  function canDeliver(o) {
+    return o.items.every(it => it.recipe ? !!tinForRecipe(it.recipe, it.n) : (S.inv[it.k] && S.inv[it.k].n >= it.n));
+  }
+  function deliverOrder(id) {
+    const o = S.orders.find(x => x.id === id);
+    if (!o || !canDeliver(o)) return false;
+    o.items.forEach(it => {
+      if (it.recipe) { const t = tinForRecipe(it.recipe, it.n); t.portions -= it.n; if (t.portions <= 0) S.tins = S.tins.filter(x => x !== t); }
+      else takeInv(it.k, it.n);
+    });
+    S.coins += o.reward; S.stats.orders = (S.stats.orders || 0) + 1; S.stats.earned += o.reward;
+    gainXp(o.xp);
+    S.orders = S.orders.filter(x => x !== o);
+    emit('delivered', o); emit('change'); return true;
+  }
+  function declineOrder(id) { S.orders = S.orders.filter(x => x.id !== id); S.nextOrder = Math.min(S.nextOrder, 60); emit('change'); }
 
   /* ---------------- Progress ---------------- */
   function xpNeed(l) { return Math.round(14 * Math.pow(l, 1.55)); }
@@ -564,6 +747,11 @@ const Game = (() => {
       S.nextGuest -= dt;
       if (S.nextGuest <= 0) { spawnGuest(); S.nextGuest = guestInterval(); }
     }
+    // Aufträge: bis zu 3 offen, alle paar Minuten ein neuer
+    if (S.orders.length < 3) {
+      S.nextOrder -= dt;
+      if (S.nextOrder <= 0) { spawnOrder(); S.nextOrder = 150 + Math.random() * 120; }
+    }
     // Lehrling
     if (upg('apprentice') > 0) {
       apprenticeT += dt;
@@ -630,7 +818,8 @@ const Game = (() => {
     growTime, canGrow, plant, clearPlot, harvest,
     startJob, nudgeJob, addLog, chopWood,
     analyzeBlend, makeBlend, discardTin, tinName, matchRecipe,
-    evalServe, serve, bestTinFor,
+    canDeliver, deliverOrder, declineOrder, parseSpec, nearRecipe, hintsShown, hintCost, buyHint, specMatches,
+    evalServe, serve, bestTinFor, persOf, prepayAmount, askPrepay, sendAway,
     xpNeed, title, GOALS,
     buy, buyFresh, freshPrice, buySeed, seedPrice, canSeed, toggleBoard, buyUpgrade, buyDecor,
   };
