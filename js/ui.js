@@ -178,25 +178,49 @@ const UI = (() => {
           <small class="pdesc">${esc(L() === 'de' ? P.dd : P.ed)}</small></div>
         <div class="greet">${esc(greet)}</div>
         <div class="quote">„${esc(a[L()][g.qi])}“${w ? ` <em>${esc(w[L()])}</em>` : ''}</div>
-        <div class="needs">${needs.length ? needs.map(e => `<span class="fx link" style="--c:${EFFECTS[e].c}" data-act="lex-fx" data-a="${e}" title="${T('openLexicon')}">${EFFECTS[e].i} ${EFFECTS[e][L()]} 🔍</span>`).join('') : `<span class="fx free">✨ ${T('anyTasty')}</span>`}
-          ${a.noCaff ? `<span class="fx nocaff">🚫☕ ${T('noCaffeine')}</span>` : ''}</div>
+        <div class="needs">${needs.length ? needs.map(e => `<span class="fx link" style="--c:${EFFECTS[e].c}" data-act="lex-fx" data-a="${e}" title="${T('openLexicon')}">${EFFECTS[e].i} ${EFFECTS[e][L()]} 🔍</span>`).join('') : `<span class="fx free">✨ ${T('noEffectNeeded')}</span>`}
+          ${a.noCaff ? `<span class="fx nocaff">🚫☕ ${T('noCaffeine')}</span>` : ''}${w ? wishChip(w) : ''}</div>
+        ${w && !needs.length ? `<div class="wishnote">${T('treatWishNote')}</div>` : ''}
         ${msg ? `<div class="bubble ${msg.cls || ''}">„${esc(msg.text)}“</div>` : ''}
         <div class="gbtns">${prepay}<button class="btn tiny ghost" data-act="send-away" data-a="${g.id}" title="${g.prepaid ? T('sendAwayAngry') : T('sendAwayHint')}">🚪 ${T('sendAway')}</button></div>
       </div></div>`;
   }
+  /* Geschmacks- oder Koffeinwunsch eines Gastes als deutlicher Chip */
+  function wishLabel(w) {
+    if (w.t) return `${TASTES[w.t].i} ${TASTES[w.t][L()]}`;
+    return w.nocaff ? '🚫☕ ' + T('noCaffeine') : '☕ ' + T('withCaffeine');
+  }
+  function wishChip(w) { return `<span class="fx wish">💝 ${T('wish')}: ${wishLabel(w)}</span>`; }
+  /* Trifft die Dose den Wunsch? Falls nicht: würde Honig oder Zitrone helfen? */
+  function wishMatch(t, g, extras) {
+    const w = g.wish ? WISHES.find(x => x.id === g.wish) : null;
+    if (!w) return '';
+    const r = G.evalServe(t, g, extras);
+    if (r.wishOk) return `<div class="wishmatch ok">✓ ${T('wishHit', wishLabel(w))}</div>`;
+    let fix = '';
+    if (w.t === 'sweet' || w.t === 'citrus') {
+      const S = G.S, needH = w.t === 'sweet', have = needH ? S.honey : S.lemon;
+      if (have > 0) fix = ' · ' + T('wishFix', needH ? '🍯 ' + T('honey') : '🍋 ' + T('lemon'));
+    }
+    return `<div class="wishmatch no">✗ ${T('wishMiss', wishLabel(w))}${fix}</div>`;
+  }
   function tinCard(t, g) {
     let match = '';
+    const extras = { honey: st.honey && G.S.honey > 0, lemon: st.lemon && G.S.lemon > 0 };
     if (g) {
-      const r = G.evalServe(t, g, { honey: st.honey && G.S.honey > 0, lemon: st.lemon && G.S.lemon > 0 });
+      const r = G.evalServe(t, g, extras);
       match = `<div class="match" title="${Math.round(r.score * 100)} %"><i style="width:${r.score * 100}%;--h:${r.score * 110}"></i></div>
-        <div class="mhint">${hearts(r.hearts)} <b class="gold">≈${r.total}🪙</b>${r.wishOk ? ' <span title="' + T('wishOk') + '">💝</span>' : ''}${r.caffClash ? ' <span title="' + T('caffClash') + '">☕⚠️</span>' : ''}</div>`;
+        <div class="mhint">${hearts(r.hearts)} <b class="gold">≈${r.total}🪙</b>${r.caffClash ? ' <span title="' + T('caffClash') + '">☕⚠️</span>' : ''}</div>
+        ${wishMatch(t, g, extras)}`;
     }
+    const gw = g && g.wish ? WISHES.find(x => x.id === g.wish) : null;
+    const hitT = gw && gw.t;
     return `<div class="card tin ${st.selTin === t.id ? 'sel' : ''}" data-act="tin-sel" data-a="${t.id}">
       <div class="tinimg">${Icons.tin(tinColors(t), 44)}<b class="por" title="${T('portions', t.portions)}">×${t.portions}</b></div>
       <div class="tbody">
         <div class="tname">${t.recipe ? '📜 ' : ''}${esc(G.tinName(t, L()))}</div>
         <div class="fxrow">${fxChips(t.fx, 5)}</div>
-        <div class="trow">${tasteChips(t.tastes.slice(0, 3))}${t.caff ? '<span class="taste caff">☕</span>' : ''}<span class="taste">🌡️ ${t.temp} °C</span></div>
+        <div class="trow">${t.tastes.map(x => `<span class="taste ${x === hitT || (hitT === 'sweet' && x === 'honey') ? 'hit' : ''}">${TASTES[x].i} ${TASTES[x][L()]}</span>`).join('')}${t.caff ? `<span class="taste caff ${gw && gw.caff ? 'hit' : ''}">☕</span>` : ''}<span class="taste">🌡️ ${t.temp} °C</span></div>
         ${match}
       </div>
       <button class="x small" data-act="tin-discard" data-a="${t.id}" title="${T('discard')}">🗑️</button>
@@ -785,7 +809,7 @@ const UI = (() => {
       body = `<div class="ails">${AILMENTS.map(a => {
         const open = a.lvl <= S.level;
         return `<div class="card ail ${open ? '' : 'locked'}"><h3>${open ? T('ail.' + a.id) : '🔒 ' + T('unlockAt', a.lvl)}</h3>
-          ${open ? `<p class="quote">„${esc(a[L()][0])}“</p><div class="needs">${Object.keys(a.need).map(e => `<span class="fx" style="--c:${EFFECTS[e].c}">${EFFECTS[e].i} ${EFFECTS[e][L()]}</span>`).join('') || '✨ ' + T('anyTasty')}${a.noCaff ? ` <span class="fx nocaff">🚫☕</span>` : ''}</div>
+          ${open ? `<p class="quote">„${esc(a[L()][0])}“</p><div class="needs">${Object.keys(a.need).map(e => `<span class="fx" style="--c:${EFFECTS[e].c}">${EFFECTS[e].i} ${EFFECTS[e][L()]}</span>`).join('') || '✨ ' + T('noEffectNeeded')}${a.wishAlways ? ` <span class="fx wish">💝 ${T('wish')}</span>` : ''}${a.noCaff ? ` <span class="fx nocaff">🚫☕</span>` : ''}</div>
           <small>${T('servedN', S.served[a.id] || 0)}</small>` : ''}</div>`;
       }).join('')}</div>`;
     } else if (st.bookTab === 'guests') {

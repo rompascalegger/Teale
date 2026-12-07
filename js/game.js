@@ -484,7 +484,7 @@ const Game = (() => {
     if (ail.noCaff && tin.caff) { score *= 0.35; caffClash = true; }
     let wishOk = false;
     if (wish) {
-      if (wish.t) wishOk = tastes.includes(wish.t);
+      if (wish.t) wishOk = tastes.includes(wish.t) || (wish.t === 'sweet' && tastes.includes('honey'));   // honigartig zählt als süß
       else if (wish.nocaff) wishOk = !tin.caff;
       else if (wish.caff) wishOk = tin.caff;
       if (wish.nocaff && tin.caff) caffClash = true;
